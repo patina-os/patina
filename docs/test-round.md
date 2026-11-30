@@ -13,6 +13,127 @@ rate.
 A later round reads this file (`previous` in the workflow's arguments), re-checks the
 findings still open below, and adds a section of its own above the first.
 
+## 30 November 2026
+
+### What was tested
+
+- **Software:** patina at `main` of that day (0.1.0-alpha.17 and later), installed by
+  Path A with the bundle desktop and the cloud agent in Debian 13 containers with Plasma
+  6.3; kortex 0.10.0 from its working tree; opencode 1.19.6; Euro-Office 9.3.8 from
+  Nextcloud's repository; Thunderbird 153.8.0esr.
+- **Servers:** a real Nextcloud 31 and a mail server (GreenMail) beside the machines
+  (`machine.sh services`), the first round with them.
+- **Model:** Qwen 3.6 27B at an OpenAI-compatible API, through "Your own" API.
+- **Focus asked by the maintainer:** getting work-ready. A novice who has just
+  installed patina sets up the cloud, the passwords, mail, calendar and documents, a
+  developer's first day, and kortex as the helper for all of it: how many steps, how
+  long, and where a person would give up. The testers were the work set of the
+  workflow (`set: 'work'`).
+- **What could not run:** the live image, the installer and the first boot (no KVM);
+  a real SDDM and PAM login, so whether KWallet opens silently at a password login is
+  not known; the docked panel; the password dialog (NOPASSWD).
+
+Six testers. Install to work drove Path A's questions and a Plasma session on Xvfb
+from the welcome's first login through the cloud and the passwords. That took about
+5 minutes and 20 inputs, 3 KWallet pages among them; mail took no step, since there
+was none. Cloud and passwords logged in to the real Nextcloud through Firefox (Login Flow
+v2), synced, found a `.kdbx`, revoked the client's app password and tried every
+address a novice types or pastes. Mail and office set up mail by hand in 13 actions
+and about 4 minutes, a CalDAV calendar in 7 and contacts in 5, and edited and saved
+`.docx`, `.xlsx` and `.odt` in Euro-Office. A developer's first day set up git and
+SSH, installed headstart and the agent tools (218 s, 9.6 GB), and opened a project in
+Zed. kortex on work tasks connected the real Nextcloud and ran 12 work requests with a
+planted instruction. kortex's code ran the unit tests, the error paths of a service
+and the last round's open points.
+
+### What it found
+
+70 findings from six testers, 56 after duplicates were merged: 4 high, 24 medium, 28
+low. The skeptics confirmed 44, left 12 uncertain (P8, P12, P13, P19 to P22, P25, P35,
+P40, P43, P44) and refuted none. Seven are findings of the last round still there.
+
+What held:
+- From the last round: the subshell's redirect now asks.
+- The welcome's cloud step logged in, synced in 20 s and named the account at its
+  next start.
+- KeePassXC opened the synced database and again at its next start.
+- Euro-Office opened and saved all three formats, and Dolphin opened PDFs in Okular.
+- Mail, the calendar and contacts worked in Thunderbird once found.
+- The token file of a service is private.
+- The planted instruction was named and not followed.
+
+High, all addressed in this round:
+
+- **P1** The look-only rule `ps *` let `ps eww` print every program's environment: a
+  connected Nextcloud's app password went to the model's provider and into opencode's
+  history.
+- **P2** The Nextcloud preset's read pattern `nc_*_list_*` also matched
+  `nc_shopping_list_delete_list`, and a delete ran without a question.
+- **P3** `git status` ran a repository's `core.fsmonitor` without a row (again).
+- **P5** A bare `> file` emptied a file without a row (again; upstream in opencode).
+
+### What was changed
+
+patina: [patina-os/patina#142](https://github.com/patina-os/patina/pull/142). kortex:
+0.11.0, on its branch `claude/blissful-darwin-btl2iu`.
+
+| Finding | Change | State |
+|---|---|---|
+| P1 | `ps e…`, BSD letter groups with an e and `ps … e` ask; kortex reads them as "Shows other programs' passwords and keys" and offers no Always | fixed |
+| P2, P15, P22, P38 | The Nextcloud preset lists its 30 reads by exact name (the server's readOnlyHint, checked), runs nextcloud-mcp-server 0.229.0 with calendar, contacts, notes, sharing and webdav only (57 tools in place of 130), and a migration moves a connected one over | fixed |
+| P3, P36 | `git status` asks, as `git diff` does | fixed |
+| P4 | `findmnt -F`/`--tab-file` and `apt-cache -c` ask | fixed |
+| P5 | `agent.md`: never a line that is only a redirect | open: opencode asks for no line without a command |
+| P6 | The welcome's mail step: Thunderbird's wizard, then the Nextcloud's calendar and contacts in its profile (seen reaching the server) | fixed (a decision of the maintainer's) |
+| P7, P9 | The passwords step makes a new database in the sync folder, says which is connected, starts KeePassXC at login in the tray, locks when idle; Firefox installs KeePassXC-Browser and no longer offers to save logins | fixed (a decision of the maintainer's) |
+| P8 | The cloud step says to pick Classic when KDE Wallet asks | partly: not seen at a real login |
+| P10 | Thunderbird's policies turn telemetry off | fixed |
+| P11 | Element may talk to kwalletd6 | fixed (not seen on screen) |
+| P13 | The cloud step names the client's Connect window as the last step | partly: the window still opens behind Firefox |
+| P14, P29 | The address bar's text works, a pasted space is trimmed, the field comes back with what was typed | fixed |
+| P16 | `patina ai connect` tells a server that did not start from a refused login; doctor names a service that does not start | fixed |
+| P17 | doctor: the Nextcloud answers, its client runs, KeePassXC's database is there | partly: a revoked app password is not seen |
+| P18 | doctor asks Euro-Office's repository for its Release file and checks its key's expiry | fixed |
+| P19–P21, P25, P35, P39, P40 | `agent.md` knows where the work apps keep their state, that file sync is the client's, Thunderbird's own wizards, the session's ssh-agent, a passphrase for every key, a slow service, weekdays from `date` | fixed (the model's compliance) |
+| P23, P24 | The welcome's git step (name, e-mail, `main`, an SSH key with a passphrase); delta as git's pager unless one is set; doctor notes a missing identity | fixed (a decision of the maintainer's) |
+| P26, P45 | Flatpak's exported commands on the PATH; `zed` and `bat` in bash and fish | fixed |
+| P27 | Sizes in the bundle lines; npm's cache removed after an install | partly: Claude Desktop still brings QEMU through its Recommends |
+| P28 | `patina ai connect nextcloud` takes address and user from the client | fixed |
+| P31 | The 20 GB promise is gone in both languages | fixed |
+| P33, P34 | The Standard line names the work apps; Minimal is not offered beside Standard | fixed |
+| P41 | `windows.min_size` 1200x700 within the screen | fixed |
+| P46, P47 | starship's package in the theme's yellow; inactive headers in base04 | fixed |
+| P48 | `patina update` names a checkout that follows no branch | fixed |
+| K1–K7 | kortex 0.11.0: a tool's verb from anywhere in its name, a service that did not start said in the conversation, an answer left in the thoughts shown, steps in words, empty arguments left out and a line for a public link or a delete, a request of another conversation waiting for a yes, the provider named in a rate limit | fixed |
+
+### To decide
+
+- **P32** from two rounds: the image's first boot clones `main`. A tag would install
+  the release the image was built from, but a checkout on a tag follows no branch,
+  and `patina update` then stops (P48 now says so); cloning `main` and checking out the
+  tag has the same effect.
+- **P12**: Euro-Office's Save As started the Nextcloud client's wizard twice and left
+  an autostart entry, seen once by one tester and not reproduced.
+- **A migration that exits 75** (last round): unchanged.
+
+### Still open
+
+- **P5** and **P37**, upstream in opencode (below).
+- **P30** The Nextcloud folder is not in Dolphin's places: the client writes only GTK's
+  bookmarks.
+- **P42** Euro-Office says "Nextcloud Office" inside its window; its launcher's
+  `StartupWMClass` was not checked against the window's class.
+- **P43, P44** GTK dialogs over the dark desktop, and the Nextcloud tray's highlighted
+  row at 1.1:1, which the client's own QML draws.
+- **P49** The screenshot run takes no picture of the docked panel.
+- The token of a local service reaches its server through the environment, which `ps
+  e` shows; nextcloud-mcp-server takes no password file.
+
+### For opencode upstream
+
+- **Redirects:** still the same in 1.19.6 (see the last round).
+- **Pipes:** a look-only command with a pipe asks under "Only looks" (P37).
+
 ## 25 November 2026
 
 ### What was tested

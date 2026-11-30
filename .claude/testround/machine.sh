@@ -16,7 +16,7 @@ PATINA_SRC (default: this repository) is copied to ~/.local/share/patina and
 KORTEX_SRC (default: ../kortex beside it) is installed over the pinned release, so a
 round tests the working tree. The agent is opencode with "Your own" API:
 TR_API_URL (default https://api.franconia.ai/v1) and TR_API_MODEL (default
-"Qwen 3.6 27B"); the key file holds a placeholder, since the session's proxy adds the
+"Qwen 3.8 27B"); the key file holds a placeholder, since the session's proxy adds the
 real key. Each machine shares the host's network, so the proxy and its CA are used.
 
 services: Nextcloud 31 (container tr-nextcloud, SQLite) at http://127.0.0.1:8081, admin
@@ -31,7 +31,7 @@ here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 PATINA_SRC="${PATINA_SRC:-$(cd "$here/../.." && pwd)}"
 KORTEX_SRC="${KORTEX_SRC:-$(cd "$PATINA_SRC/.." && pwd)/kortex}"
 api_url="${TR_API_URL:-https://api.franconia.ai/v1}"
-api_model="${TR_API_MODEL:-Qwen 3.6 27B}"
+api_model="${TR_API_MODEL:-Qwen 3.8 27B}"
 ca="${TR_CA:-/root/.ccr/ca-bundle.crt}"
 image=patina-tr:latest
 
@@ -49,8 +49,9 @@ run_args() {
   for v in HTTPS_PROXY HTTP_PROXY https_proxy http_proxy NO_PROXY no_proxy; do
     [[ -n "${!v:-}" ]] && a+=(-e "$v=${!v}")
   done
+  # uv (the Nextcloud service's uvx) trusts only its own roots unless told otherwise.
   [[ -s "$ca" ]] && a+=(-v "$ca:/usr/local/share/ca-certificates/session-proxy.crt:ro"
-    -e NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/session-proxy.crt)
+    -e NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/session-proxy.crt -e UV_NATIVE_TLS=1)
   a+=(-v "$PATINA_SRC:/src/patina:ro" -v "$KORTEX_SRC:/src/kortex:ro")
   printf '%s\n' "${a[@]}"
 }

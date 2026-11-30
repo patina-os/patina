@@ -160,9 +160,17 @@ sets up the AI agent (the agent, its provider's login and the services it can wo
 with, through `patina ai`), connects your cloud data, Nextcloud today
 (installing the client first on a machine without the desktop bundle; then the client's
 own wizard, with the address you give filled in: you log in in the browser and choose
-what to sync to `~/Nextcloud`), and connects your password manager, KeePassXC today:
-the database (`.kdbx`) it finds in your Nextcloud, or a file you pick, which KeePassXC
-then opens at every start (KeePassXC, too, installed first where it is missing). More
+what to sync to `~/Nextcloud`; the address your browser shows works too), connects your
+password manager, KeePassXC today: the database (`.kdbx`) it finds in your Nextcloud, a
+file you pick, or a new one it makes in your Nextcloud folder. KeePassXC then starts at
+every login in the tray and locks itself when idle, and fills your logins in Firefox ESR
+through its KeePassXC-Browser add-on, which Firefox installs; Firefox no longer offers
+to save logins of its own (KeePassXC, too, installed first where it is missing). It
+sets up your mail in Thunderbird, whose own wizard asks for your address, and adds your
+Nextcloud's calendar and contacts to it; and git, with your name and e-mail and an SSH
+key with a passphrase, whose public half it shows for your Git host. `patina doctor`
+says when your Nextcloud does not answer, its client is not running, KeePassXC's
+database is gone or git has no name yet. More
 apps adds the bundles you did not pick and the agent tools, as AI dev tools, through
 `patina install`; "Theme, update and
 check" switches the theme or its dark and light mode, runs `patina update` and
@@ -406,8 +414,9 @@ have seen enough. Every AI answer installs kortex, from its tagged release.
 The agent works with your services through MCP servers. Four are presets, off until you
 turn one on: Linear and Notion sign in through the browser, GitHub with a personal
 access token, and Nextcloud (calendar and tasks, notes, files, contacts, through the
-community [nextcloud-mcp-server](https://pypi.org/project/nextcloud-mcp-server/)) with
-an app password.
+community [nextcloud-mcp-server](https://pypi.org/project/nextcloud-mcp-server/),
+pinned, with those apps only) with an app password; its address and user come from
+the Nextcloud client where the welcome set it up.
 
 <p align="center">
   <picture>
