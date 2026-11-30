@@ -92,7 +92,22 @@ check_services() {
   names="$(yq eval -o=yaml '.mcp // {} | keys | join(" ")' "$file" 2> /dev/null)" || return 0
   if [[ -n "$missing" ]]; then
     bad "services whose token file is gone, which stops the agent:$missing (patina ai connect or disconnect each)"
-  elif [[ -n "$names" ]]; then
+    return
+  fi
+  [[ -n "$names" ]] || return 0
+  # opencode starts each service to list it, so one that cannot start (offline, a
+  # server that cannot be fetched, a token refused) says failed there; the agent then
+  # works without it.
+  local out failed=""
+  if command -v opencode > /dev/null &&
+    out="$(timeout 90 opencode mcp list 2> /dev/null | sed 's/\x1b\[[0-9;]*m//g')"; then
+    for name in $names; do
+      grep -q " $name failed" <<< "$out" && failed+=" $name"
+    done
+  fi
+  if [[ -n "$failed" ]]; then
+    bad "services that do not start, so the agent works without them:$failed (check your network, then patina ai connect <service>)"
+  else
     ok "services: $names"
   fi
 }
@@ -162,6 +177,65 @@ check_bundles() {
     ok "upstream tools: all ${#upstream[@]} installed"
   else
     bad "upstream tools missing:$missing (run patina install)"
+  fi
+}
+
+# The repositories of apt-source recipes the machine has (Euro-Office's): apt goes on
+# with the lists it has when one cannot be reached, so the app stops updating without a
+# word. One request for its Release file, and its signing key's expiry.
+check_sources() {
+  local recipe url suite keyring host expired
+  local -a bundles recipes
+  mapfile -t bundles < <(recorded_bundles)
+  mapfile -t recipes < <(bundle_items upstream "${bundles[@]}")
+  for recipe in "${recipes[@]}"; do
+    [[ "$(R="$recipe" yq eval '.[strenv(R)].method' "$PATINA_PATH/manifest/upstream.yaml")" == apt-source ]] || continue
+    upstream_installed "$recipe" || continue
+    url="$(R="$recipe" yq eval '.[strenv(R)].source.url' "$PATINA_PATH/manifest/upstream.yaml")"
+    suite="$(R="$recipe" yq eval '.[strenv(R)].source.suite' "$PATINA_PATH/manifest/upstream.yaml")"
+    keyring="$(R="$recipe" yq eval '.[strenv(R)].keyring' "$PATINA_PATH/manifest/upstream.yaml")"
+    host="${url#*://}"
+    host="${host%%/*}"
+    if ! curl -fsSI -m 15 "$url/dists/$suite/InRelease" > /dev/null 2>&1; then
+      bad "$recipe: its repository ($host) cannot be reached, so it gets no updates; check your network, then patina update"
+      continue
+    fi
+    expired=""
+    if [[ -r "$keyring" ]] && command -v gpg > /dev/null; then
+      expired="$(gpg --show-keys --with-colons "$keyring" 2> /dev/null | awk -F: -v now="$(date +%s)" \
+        '$1 == "pub" && $7 != "" && $7 < now { print "yes"; exit }')"
+    fi
+    if [[ -n "$expired" ]]; then
+      bad "$recipe: the key its repository ($host) signs with has expired, so it gets no updates (patina install --unattended writes the new one)"
+    else
+      ok "$recipe: its repository ($host) answers"
+    fi
+  done
+}
+
+# What a work day rests on, as far as it is set up: the Nextcloud client's server and
+# whether the client runs, KeePassXC's database, and git's name and e-mail.
+check_work() {
+  local host db
+  host="$(nextcloud_values url)"
+  host="${host%%$'\n'*}"
+  if [[ -n "$host" ]]; then
+    if [[ "$(curl -fsS -m 15 "$host/status.php" 2> /dev/null | yq eval -p json '.installed' 2> /dev/null)" != true ]]; then
+      bad "your Nextcloud ($host) does not answer, so nothing syncs; check your network"
+    elif ! pgrep -u "$(id -u)" -x nextcloud > /dev/null; then
+      note "the Nextcloud client is not running, so nothing syncs: start it from the start menu"
+    else
+      ok "cloud: Nextcloud at $host, the client runs (its tray icon says how the sync goes)"
+    fi
+  fi
+  db="$(keepassxc_database --any)"
+  if [[ -n "$db" && ! -f "$db" ]]; then
+    bad "KeePassXC's database ${db/#"$HOME"/\~} is gone; patina welcome, Basic onboarding, passwords"
+  elif [[ -n "$db" ]]; then
+    ok "passwords: ${db/#"$HOME"/\~}"
+  fi
+  if command -v git > /dev/null && [[ -z "$(git config --global user.email 2> /dev/null)" ]]; then
+    note "git has no name and e-mail for your commits yet: patina welcome, Basic onboarding, git"
   fi
 }
 
@@ -266,6 +340,8 @@ main() {
   fi
   check_state
   check_bundles
+  check_sources
+  check_work
   check_system
   check_theme
   if [[ $problems -eq 0 ]]; then

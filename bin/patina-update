@@ -30,6 +30,11 @@ if ! git -C "$PATINA_PATH" fetch --quiet; then
   die "could not reach $(git -C "$PATINA_PATH" remote get-url origin 2> /dev/null || echo "the remote"),
   nothing changed. Check the network (or try again later) and patina update again"
 fi
+if ! git -C "$PATINA_PATH" rev-parse --quiet --verify '@{upstream}' > /dev/null; then
+  die "the checkout is on $(git -C "$PATINA_PATH" rev-parse --abbrev-ref HEAD), which follows no
+  branch of the remote, nothing changed. Go back to patina's own with
+  git -C $PATINA_PATH checkout main, then patina update again"
+fi
 if ! git -C "$PATINA_PATH" merge --ff-only --quiet '@{upstream}'; then
   die "the update stopped, nothing changed. A change of your own in the checkout is the
   usual cause (git -C $PATINA_PATH status): keep your keys in

@@ -1,5 +1,6 @@
 {
   "policies": {
+    "DisableTelemetry": true,
     "Preferences": {
       "mail.tabs.drawInTitlebar": {
         "Value": false,

@@ -578,13 +578,22 @@ connect() {
     die "$name signs in through your browser: run 'patina ai connect $name' on a terminal and finish the sign-in there"
   while IFS=$'\t' read -r key prompt; do
     [[ -n "$key" ]] || continue   # yq prints an empty line for a preset without questions
-    read -rp "$prompt: " value < /dev/tty
-    [[ -n "$value" ]] || die "$name: nothing entered, nothing changed"
-    if [[ "$key" == HOST ]]; then
-      value="${value%/}"
-      [[ "$value" == *://* ]] || value="https://$value"
-      [[ "$value" =~ ^https?://[^[:space:]/]+$ ]] || die "$name: '$value' is no web address, nothing changed"
+    # Nextcloud's address and user come from its client where the welcome set it up;
+    # the user may change them before Enter.
+    value=""
+    if [[ "$name" == nextcloud && "$key" == HOST ]]; then
+      value="$(nextcloud_values url)"
+    elif [[ "$name" == nextcloud && "$key" == LOGIN ]]; then
+      value="$(nextcloud_values dav_user)"
     fi
+    read -e -i "${value%%$'\n'*}" -rp "$prompt: " value < /dev/tty
+    if [[ "$key" == HOST ]]; then
+      # What the browser's address bar shows works too: the page's path is cut.
+      value="$(nextcloud_address "$value")"
+      [[ -z "$value" || "$value" =~ ^https?://[^[:space:]/]+(/[^[:space:]]*)?$ ]] ||
+        die "$name: '$value' is no web address, nothing changed"
+    fi
+    [[ -n "$value" ]] || die "$name: nothing entered, nothing changed"
     fills+=("\${$key}" "$value")
   done < <(yq eval ".\"$name\".ask // [] | .[] | [.key, .prompt] | @tsv" "$services")
   if [[ "$sign_in" == token ]]; then
@@ -614,7 +623,14 @@ connect() {
       # A running agent took the service before the sign-in and would keep it unsigned.
       pkill -TERM -u "$(id -u)" -f kortex/kortex.py || true
     elif why="$(refused "$name")"; then
-      warn "ai: $name is set up for opencode, but it did not answer ($why); check what you entered and run 'patina ai connect $name' again"
+      case "$why" in
+        *"Connection closed"* | *ENOENT* | *"not found"*)
+          warn "ai: $name is set up for opencode, but its server did not start ($why): it is fetched from the internet at its first start, so check your network, then run 'patina ai connect $name' again" ;;
+        *401* | *403* | *nauthori* | *"Failed to get tools"*)
+          warn "ai: $name is set up for opencode, but it refused the login ($why): check the user name and $(yq eval ".\"$name\".token" "$services"), then run 'patina ai connect $name' again" ;;
+        *)
+          warn "ai: $name is set up for opencode, but it did not answer ($why); check what you entered and your network, then run 'patina ai connect $name' again" ;;
+      esac
     else
       say "ai: $name is on for opencode; kortex hands it to a running agent at once"
     fi

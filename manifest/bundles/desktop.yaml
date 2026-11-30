@@ -4,7 +4,7 @@
 # and the other chat apps are the opt-in headstart bundle.
 name: desktop
 title: Standard
-description: Firefox ESR · Thunderbird · Element · kitty · dev tools
+description: Nextcloud · Euro-Office · Thunderbird · KeePassXC · more
 default: true
 packages:
   - nextcloud-desktop

@@ -121,6 +121,8 @@ input:
 windows:
   placement: centered        # where a new window opens: centered | smart (Plasma's own)
   size: 70                   # percent of the screen a new main window takes; 0 keeps the app's size
+  min_size: 1200x700         # but no smaller than this, nor larger than the screen allows: at 70%
+                             # of 1366x768 Thunderbird's folder pane read "mila…"
   opacity:                   # percent opacity of every window; 100 for both: fully opaque.
     active: 100              # Only kitty is see-through, by its own background
     inactive: 100            # (desktops/terminal/templates/kitty.conf)

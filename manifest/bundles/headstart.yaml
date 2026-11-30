@@ -7,7 +7,7 @@
 # GNOME runtime was most of that bundle's 2 GB.
 name: headstart
 title: Head start
-description: Zed · kew · ncspot · Telegram · Vesktop · Signal · more
+description: Zed · Telegram · Signal · OBS · more · about 5 GB
 default: false
 packages:
   - kew          # music in the terminal, its covers as ASCII art or kitty images

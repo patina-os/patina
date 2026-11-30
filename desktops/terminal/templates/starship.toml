@@ -1,0 +1,6 @@
+# patina: written by `patina theme set` while this first line stays; remove it to keep
+# your own configuration. The prompt draws with the terminal's sixteen colours, which
+# kitty takes from the theme; starship's own default for a package's version is a
+# fixed orange, 2.2:1 on the light mode's ground.
+[package]
+style = "bold yellow"

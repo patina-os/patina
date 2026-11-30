@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# The welcome at each login, in kitty beside btop: Nextcloud, KeePassXC, the AI agent, apps, the theme, updates and the keys.
+# The welcome at each login, in kitty beside btop: the AI agent, cloud, passwords, mail, git, apps, the theme, updates and keys.
 set -euo pipefail
 
 # shellcheck source=bin/lib.sh
@@ -12,7 +12,8 @@ usage: patina welcome [--window | --login]
 
   (none)    the welcome on this terminal: the basic onboarding (the AI agent, its
             provider's login, its services; your cloud data, Nextcloud; your password
-            manager, KeePassXC), add more apps and the AI dev tools, change the
+            manager, KeePassXC; your mail, with the cloud's calendar and contacts,
+            Thunderbird; git and an SSH key), add more apps and the AI dev tools, change the
             theme, update and check patina, show the keys, and open at login or not.
             The AI and app steps run patina ai or patina install, which ask as always
   --window  the welcome in a kitty window of its own, beside btop: the start menu's
@@ -25,8 +26,9 @@ EOU
 # Picked "Don't open at login": the welcome stays in the start menu only.
 off="$PATINA_STATE/welcome-off"
 settings="$PATINA_PATH/defaults/settings.yaml"
-# The Nextcloud client's own configuration, which holds its accounts and sync folders.
-nextcloud_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/Nextcloud/nextcloud.cfg"
+# KeePassXC's settings.
+keepassxc_ini="${XDG_CONFIG_HOME:-$HOME/.config}/keepassxc/keepassxc.ini"
+autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
 
 # One kitty window split in two, as the README's picture of the desktop: the welcome on
 # the left, with the keyboard, and btop on the right where it is installed. The session
@@ -109,25 +111,6 @@ left_bundles() {
   done
 }
 
-# Values the Nextcloud client keeps per account, from its configuration (an INI file Qt
-# writes, accounts in [Accounts] as 0\url=...): `url`, the account's address, or
-# `localPath`, each sync folder (0\Folders\1\localPath=..., FoldersWithPlaceholders
-# for virtual files). Nothing without an account. nextcloud_values url|localPath
-nextcloud_values() {
-  [[ -f "$nextcloud_cfg" ]] || return 0
-  awk -v want="$1" '
-    /^\[/ { accounts = ($0 == "[Accounts]"); next }
-    accounts && index($0, "=") {
-      key = substr($0, 1, index($0, "=") - 1)
-      value = substr($0, index($0, "=") + 1)
-      n = split(key, part, /[\\]/)
-      if (part[n] == want && (n == 2 || n == 4)) {
-        gsub(/^"|"$/, "", value)
-        print value
-      }
-    }' "$nextcloud_cfg"
-}
-
 # The welcome's menu, one line each: the step, then what it does in a few words, so a
 # line with gum's cursor fits the welcome's half of the window (82 columns beside
 # btop's, fewer on a small screen, where pick cuts it). The basic onboarding is one
@@ -140,7 +123,7 @@ steps() {
   if [[ "$ai" == cloud ]] && ! ai_logged_in "$agent" "$(cat "$PATINA_STATE/ai-provider" 2> /dev/null || true)"; then
     printf '%-10s %s\n' setup "Basic onboarding · log in to the AI provider first"
   else
-    printf '%-10s %s\n' setup "Basic onboarding · AI, cloud, passwords"
+    printf '%-10s %s\n' setup "Basic onboarding · AI, cloud, passwords, mail, git"
   fi
   left="$( { left_bundles; recorded_bundles | grep -qx agents || echo agents; } | while IFS= read -r b; do
     yq eval '.title // .name' "$PATINA_PATH/manifest/bundles/$b.yaml"; done | paste -sd, - | sed 's/,/, /g')"
@@ -155,11 +138,11 @@ steps() {
 }
 
 # The basic onboarding, a menu that comes back after each step until Back: the AI
-# agent (ai_step), your cloud data and your password manager. Each names what it
-# connects; with one provider of its kind there is no list to pick it from yet, and a
-# second one adds that list to its step.
+# agent (ai_step), your cloud data, your password manager, your mail and git. Each
+# names what it connects, and "now …" once it is; with one provider of its kind there
+# is no list to pick it from yet, and a second one adds that list to its step.
 setup_step() {
-  local ai agent host choice
+  local ai agent host db mail name choice
   local -a lines
   while true; do
     ai="$(cat "$PATINA_STATE/ai" 2> /dev/null || echo none)"
@@ -179,7 +162,12 @@ setup_step() {
       lines+=("$(printf '%-10s %s' ai "Set up the AI agent · now $agent")")
     fi
     lines+=("$(printf '%-10s %s' cloud "Connect your cloud data · $([[ -n "$host" ]] && echo "now Nextcloud, $host" || echo Nextcloud)")")
-    lines+=("$(printf '%-10s %s' passwords "Connect your password manager · KeePassXC")")
+    db="$(keepassxc_database)"
+    lines+=("$(printf '%-10s %s' passwords "Connect your password manager · $([[ -n "$db" ]] && echo "now ${db##*/}" || echo KeePassXC)")")
+    mail="$(thunderbird_pref mail.identity.id1.useremail)"
+    lines+=("$(printf '%-10s %s' mail "Set up your mail and calendar · $([[ -n "$mail" ]] && echo "now $mail" || echo Thunderbird)")")
+    name="$(git config --global user.name 2> /dev/null || true)"
+    lines+=("$(printf '%-10s %s' git "Set up git and an SSH key · $([[ -n "$name" ]] && echo "now $name" || echo "for your code")")")
     echo
     choice="$(pick --back "← Back to the welcome" "Basic onboarding" "${lines[@]}")" || return 0
     echo
@@ -187,6 +175,8 @@ setup_step() {
       ai) ai_step ;;
       cloud) nextcloud_step ;;
       passwords) passwords_step ;;
+      mail) mail_step ;;
+      git) git_step ;;
       *) return 0 ;;
     esac
   done
@@ -330,23 +320,25 @@ client() {
 # folder given as well (--overridelocaldir) makes the wizard skip the page that asks what
 # to sync; its own default is ~/Nextcloud. Once it has an account, the client's settings.
 # The client runs on after the welcome, and starts at each login from then on, as it
-# sets itself up to.
+# sets itself up to. An address that does not answer is asked again, as typed, so a
+# typo is one key away; what the browser's address bar shows works too
+# (nextcloud_address).
 nextcloud_step() {
-  local url
+  local url="" typed=""
   client "the Nextcloud client" nextcloud nextcloud-desktop || return 0
   if [[ -z "$(nextcloud_values url)" ]]; then
     while true; do
-      url="$(gum input --header "Your Nextcloud's address · Ctrl+C: Back" --placeholder "cloud.example.eu")" || return 0
-      url="${url%/}"
-      [[ -z "$url" ]] || break
-      warn "no address entered; type your Nextcloud's, or Ctrl+C: Back"
+      typed="$(gum input --header "Your Nextcloud's address, as your browser shows it · Ctrl+C: Back" \
+        --placeholder "cloud.example.eu" --value "$typed")" || return 0
+      url="$(nextcloud_address "$typed")"
+      if [[ -z "$url" ]]; then
+        warn "no address entered; type your Nextcloud's, or Ctrl+C: Back"
+        continue
+      fi
+      # status.php answers on every Nextcloud without a login.
+      [[ "$(curl -fsS -m 15 "$url/status.php" 2> /dev/null | yq eval -p json '.installed' 2> /dev/null)" == true ]] && break
+      warn "no Nextcloud answers at $url; check the address (or your network) and try again, or Ctrl+C: Back"
     done
-    [[ "$url" == *://* ]] || url="https://$url"
-    # status.php answers on every Nextcloud without a login.
-    if [[ "$(curl -fsS -m 15 "$url/status.php" 2> /dev/null | yq eval -p json '.installed' 2> /dev/null)" != true ]]; then
-      warn "no Nextcloud answers at $url; check the address and try again"
-      return 0
-    fi
     # A client already running ignores the address, so it quits first.
     if pgrep -u "$(id -u)" -x nextcloud > /dev/null; then
       nextcloud --quit > /dev/null 2>&1 || true
@@ -357,17 +349,23 @@ nextcloud_step() {
     fi
     # Writes the address into the client's configuration for its wizard, then exits.
     nextcloud --overrideserverurl "$url" > /dev/null 2>&1 || true
-    say "the Nextcloud client opens your browser to log in, then asks what to sync"
+    say "the Nextcloud client opens your browser: log in there and grant access"
+    say "then its own window asks what to sync: pick Connect (it may sit behind the browser, in the bar)"
+    say "if KDE Wallet asks to make a wallet, pick Classic: it keeps the login for the next start"
   fi
   setsid -f nextcloud > /dev/null 2>&1
 }
 
 # KeePassXC with the user's database: the .kdbx files in the Nextcloud client's sync
-# folders, the newest first, to pick from; with none there, or with "Another file",
-# Plasma's file dialog (kdialog) picks one anywhere. KeePassXC opens it and, as it does
-# by default, opens it again at every start; nothing else of KeePassXC's changes.
+# folders, the newest first, to pick from; "Another file" picks one anywhere with
+# Plasma's file dialog (kdialog), and "Make a new database" makes one in the first sync
+# folder (or the home directory without one) with keepassxc-cli, the password typed on
+# this terminal. Then KeePassXC is set up for the day: it starts at login in the tray,
+# locks itself when idle, and fills passwords in Firefox ESR through KeePassXC-Browser,
+# which Firefox's policies install (defaults/system/firefox); KeePassXC asks once to
+# connect the add-on, in its own window.
 passwords_step() {
-  local dir file choice
+  local dir file choice new
   local -a dirs=() lines=()
   client KeePassXC keepassxc keepassxc kdialog || return 0
   while IFS= read -r dir; do
@@ -381,31 +379,187 @@ passwords_step() {
       lines+=("${file/#"$HOME"/\~}")
     done < <(find "${dirs[@]}" -name '*.kdbx' -type f -printf '%T@ %p\n' 2> /dev/null | LC_ALL=C sort -rn | cut -d' ' -f2-)
   fi
-  # The file dialog's Cancel is one step back: to the list, or with none to the welcome.
+  new="${dirs[0]:-$HOME}/Passwords.kdbx"
+  # The file dialog's Cancel, and a new database not made, are one step back: to the list.
   while true; do
-    choice=""
-    if [[ ${#lines[@]} -gt 0 ]]; then
-      choice="$(pick "Your KeePassXC database" "${lines[@]}" "Another file…")" || return 0
-    else
-      say "no KeePassXC database (.kdbx) in your Nextcloud folders; pick the file"
-    fi
-    if [[ -n "$choice" && "$choice" != "Another file…" ]]; then
-      break
-    fi
-    if ! command -v kdialog > /dev/null; then
-      warn "picking the file needs kdialog, which patina update brings with the desktop bundle"
+    choice="$(pick "Your KeePassXC database" "${lines[@]}" \
+      "Make a new database · ${new/#"$HOME"/\~}$([[ ${#dirs[@]} -gt 0 ]] && echo ", synced by Nextcloud")" \
+      "Another file…")" || return 0
+    case "$choice" in
+      "Another file…")
+        if ! command -v kdialog > /dev/null; then
+          warn "picking the file needs kdialog, which patina update brings with the desktop bundle"
+          continue
+        fi
+        if file="$(kdialog --title "Your KeePassXC database" --getopenfilename "$HOME" \
+          "*.kdbx|KeePassXC databases (*.kdbx)" 2> /dev/null)" && [[ -n "$file" ]]; then
+          break
+        fi
+        ;;
+      "Make a new database"*)
+        if [[ -e "$new" ]]; then
+          warn "${new/#"$HOME"/\~} is there already; pick it from the list"
+          lines=("${new/#"$HOME"/\~}" "${lines[@]}")
+          continue
+        fi
+        say "choose the database's password: long, and one you do not use anywhere else; it cannot be recovered"
+        if keepassxc-cli db-create --set-password "$new"; then
+          file="$new"
+          break
+        fi
+        warn "no database made; try again or pick a file"
+        ;;
+      *)
+        file="${choice/#\~/$HOME}"
+        break
+        ;;
+    esac
+  done
+  # Settings the user can change in KeePassXC's own, written only where they differ.
+  local group key value
+  while read -r group key value; do
+    [[ "$(kreadconfig6 --file "$keepassxc_ini" --group "$group" --key "$key" 2> /dev/null)" == "$value" ]] ||
+      kwriteconfig6 --file "$keepassxc_ini" --group "$group" --key "$key" "$value"
+  done << 'SETTINGS'
+GUI ShowTrayIcon true
+GUI MinimizeToTray true
+GUI MinimizeOnClose true
+GUI MinimizeOnStartup true
+Security LockDatabaseIdle true
+Browser Enabled true
+SETTINGS
+  # Firefox finds KeePassXC through this file, which KeePassXC writes too once its
+  # browser settings tick Firefox.
+  mkdir -p "$HOME/.mozilla/native-messaging-hosts"
+  printf '%s\n' '{' \
+    '  "name": "org.keepassxc.keepassxc_browser",' \
+    '  "description": "KeePassXC integration with native messaging support",' \
+    '  "path": "/usr/bin/keepassxc-proxy",' \
+    '  "type": "stdio",' \
+    '  "allowed_extensions": ["keepassxc-browser@keepassxc.org"]' \
+    '}' > "$HOME/.mozilla/native-messaging-hosts/org.keepassxc.keepassxc_browser.json"
+  # KeePassXC's own setting "Automatically launch KeePassXC at system startup" writes
+  # this entry, so it shows there and turns it off.
+  if [[ ! -f "$autostart/org.keepassxc.KeePassXC.desktop" ]]; then
+    mkdir -p "$autostart"
+    printf '%s\n' '[Desktop Entry]' 'Name=KeePassXC' 'GenericName=Password Manager' 'Exec=keepassxc' \
+      'TryExec=keepassxc' 'Icon=keepassxc' 'Terminal=false' 'Type=Application' 'X-GNOME-Autostart-enabled=true' \
+      > "$autostart/org.keepassxc.KeePassXC.desktop"
+  fi
+  say "KeePassXC opens ${file/#"$HOME"/\~}, now and at every login, in the bar's tray"
+  say "in Firefox, the KeePassXC-Browser add-on fills your logins: click its icon and Connect, once"
+  setsid -f keepassxc "$file" > /dev/null 2>&1
+}
+
+# Thunderbird's profile in use, from its installs.ini; nothing before its first start.
+thunderbird_profile() {
+  local base="$HOME/.thunderbird" dir
+  [[ -f "$base/installs.ini" ]] || return 0
+  dir="$(awk -F= '/^Default=/ { print $2; exit }' "$base/installs.ini")"
+  [[ -z "$dir" ]] || { [[ "$dir" == /* ]] && echo "$dir" || echo "$base/$dir"; }
+}
+
+# A string preference of Thunderbird's profile in use: thunderbird_pref <name>.
+thunderbird_pref() {
+  local profile
+  profile="$(thunderbird_profile)"
+  [[ -n "$profile" && -f "$profile/prefs.js" ]] || return 0
+  awk -v want="user_pref(\"$1\", \"" 'index($0, want) == 1 {
+    v = substr($0, length(want) + 1); sub(/"\);$/, "", v); print v; exit }' "$profile/prefs.js"
+}
+
+# Mail, calendar and contacts in Thunderbird. Without an account, Thunderbird's own
+# account wizard, which opens by itself and finds most providers' servers from the
+# address. With a Nextcloud account, its calendar and contacts are added to
+# Thunderbird's profile (CalDAV and CardDAV, from the client's address and user), once,
+# while Thunderbird is closed, since it writes its preferences back as it quits;
+# Thunderbird asks for the Nextcloud password at their first sync.
+mail_step() {
+  local profile host user url choice
+  client Thunderbird thunderbird thunderbird || return 0
+  profile="$(thunderbird_profile)"
+  if [[ -z "$(thunderbird_pref mail.identity.id1.useremail)" ]]; then
+    say "Thunderbird opens and asks for your name, e-mail address and password"
+    say "it finds the servers of most providers itself; your provider's help pages name them if not"
+    setsid -f thunderbird > /dev/null 2>&1
+    [[ -n "$profile" ]] || say "once it has your mail, come back here for your Nextcloud's calendar and contacts"
+    return 0
+  fi
+  host="$(nextcloud_values url)"
+  host="${host%%$'\n'*}"
+  user="$(nextcloud_values dav_user)"
+  user="${user%%$'\n'*}"
+  if [[ -z "$host" || -z "$user" ]]; then
+    say "your mail is set up in Thunderbird; connect your cloud first for its calendar and contacts"
+    setsid -f thunderbird > /dev/null 2>&1
+    return 0
+  fi
+  url="${host%/}/remote.php/dav"
+  if grep -qF "$url/calendars/$user/" "$profile/prefs.js" 2> /dev/null; then
+    say "Thunderbird has your mail and your Nextcloud's calendar and contacts"
+    setsid -f thunderbird > /dev/null 2>&1
+    return 0
+  fi
+  if pgrep -u "$(id -u)" -x thunderbird > /dev/null; then
+    choice="$(pick "Thunderbird is open: it closes so your calendar can be added" \
+      "Close Thunderbird and add the calendar and contacts")" || return 0
+    pkill -TERM -u "$(id -u)" -x thunderbird || true
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      pgrep -u "$(id -u)" -x thunderbird > /dev/null || break
+      sleep 1
+    done
+    if pgrep -u "$(id -u)" -x thunderbird > /dev/null; then
+      warn "Thunderbird did not close; close it and try again"
       return 0
     fi
-    if file="$(kdialog --title "Your KeePassXC database" --getopenfilename "$HOME" \
-      "*.kdbx|KeePassXC databases (*.kdbx)" 2> /dev/null)" && [[ -n "$file" ]]; then
-      choice="${file/#"$HOME"/\~}"
-      break
-    fi
-    [[ ${#lines[@]} -gt 0 ]] || return 0
-  done
-  file="${choice/#\~/$HOME}"
-  say "KeePassXC opens $choice, and again at every start"
-  setsid -f keepassxc "$file" > /dev/null 2>&1
+  fi
+  printf '%s\n' \
+    "user_pref(\"calendar.registry.patina-nextcloud.type\", \"caldav\");" \
+    "user_pref(\"calendar.registry.patina-nextcloud.uri\", \"$url/calendars/$user/personal/\");" \
+    "user_pref(\"calendar.registry.patina-nextcloud.name\", \"Nextcloud\");" \
+    "user_pref(\"calendar.registry.patina-nextcloud.username\", \"$user\");" \
+    "user_pref(\"calendar.registry.patina-nextcloud.cache.enabled\", true);" \
+    "user_pref(\"calendar.registry.patina-nextcloud.calendar-main-in-composite\", true);" \
+    "user_pref(\"ldap_2.servers.patina-nextcloud.description\", \"Nextcloud\");" \
+    "user_pref(\"ldap_2.servers.patina-nextcloud.dirType\", 102);" \
+    "user_pref(\"ldap_2.servers.patina-nextcloud.filename\", \"abook-nextcloud.sqlite\");" \
+    "user_pref(\"ldap_2.servers.patina-nextcloud.carddav.url\", \"$url/addressbooks/users/$user/contacts/\");" \
+    "user_pref(\"ldap_2.servers.patina-nextcloud.carddav.username\", \"$user\");" \
+    >> "$profile/prefs.js"
+  say "Thunderbird has your Nextcloud's calendar and contacts; it asks for your Nextcloud password once"
+  say "with two-factor login, give it an app password from your Nextcloud's Settings › Security"
+  setsid -f thunderbird > /dev/null 2>&1
+}
+
+# git and SSH for a developer's first day: the name and e-mail every commit carries,
+# main as the first branch, and an SSH key with a passphrase typed on this terminal
+# (ssh-keygen asks), whose public half is shown with where it goes. git's settings go
+# to ~/.config/git/config unless the user has a ~/.gitconfig.
+git_step() {
+  local name email key="$HOME/.ssh/id_ed25519"
+  [[ -f "$HOME/.gitconfig" ]] || { mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/git" && touch "${XDG_CONFIG_HOME:-$HOME/.config}/git/config"; }
+  name="$(gum input --header "Your name, as your commits show it · Ctrl+C: Back" \
+    --value "$(git config --global user.name 2> /dev/null || getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)")" || return 0
+  email="$(gum input --header "Your e-mail address, as your commits show it · Ctrl+C: Back" \
+    --value "$(git config --global user.email 2> /dev/null || thunderbird_pref mail.identity.id1.useremail)")" || return 0
+  [[ -n "$name" && -n "$email" ]] || { warn "git needs both; nothing changed"; return 0; }
+  git config --global user.name "$name"
+  git config --global user.email "$email"
+  git config --global init.defaultBranch > /dev/null 2>&1 || git config --global init.defaultBranch main
+  say "git signs your commits as $name <$email>"
+  if [[ ! -f "$key" ]]; then
+    pick "An SSH key logs you in to GitHub, Codeberg or a server without a password" \
+      "Make an SSH key · with a passphrase you type next" > /dev/null || return 0
+    say "type a passphrase for the key (twice); the session's ssh-agent keeps it after its first use"
+    mkdir -p "$HOME/.ssh"
+    chmod 700 "$HOME/.ssh"
+    ssh-keygen -q -t ed25519 -C "$email" -f "$key" || { warn "no key made"; return 0; }
+  fi
+  say "your public SSH key, to paste into your Git host's SSH keys page (GitHub: github.com/settings/keys):"
+  echo
+  cat "$key.pub"
+  echo
+  gum input --header "Enter: back to the onboarding" --placeholder "" > /dev/null || true
 }
 
 # patina itself, in a menu of its own that comes back after each step until Back or Ctrl+C: the

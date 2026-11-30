@@ -163,7 +163,21 @@ ours "$templates/nvim-plugin.lua" "$config/nvim/plugin/patina.lua"
 # without a file per theme: bat through its own configuration, delta (which reads
 # BAT_THEME) and fzf through the session's environment, read by systemd at login.
 ours "$templates/bat-config" "$config/bat/config"
+ours "$templates/starship.toml" "$config/starship.toml"
 ours "$templates/environment.conf" "$config/environment.d/60-patina.conf"
+
+# git shows its diffs through delta, which the desktop bundle installs: set only while
+# the user's git configuration names no pager of its own, in ~/.config/git/config
+# unless they keep a ~/.gitconfig, where git config --global then writes.
+if command -v delta > /dev/null && command -v git > /dev/null &&
+  [[ -z "$(git config --global core.pager 2> /dev/null)" ]]; then
+  [[ -f "$HOME/.gitconfig" ]] || { mkdir -p "$config/git" && touch "$config/git/config"; }
+  git config --global core.pager delta
+  git config --global interactive.diffFilter "delta --color-only"
+  git config --global delta.navigate true
+  say "git: diffs through delta"
+  changed
+fi
 
 # The open kitty windows read their configuration again on SIGUSR1, so the one the
 # theme or the mode was switched in takes the new colours at once.

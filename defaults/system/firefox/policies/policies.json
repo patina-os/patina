@@ -3,6 +3,13 @@
     "DisableTelemetry": true,
     "DisableFirefoxStudies": true,
     "DisablePocket": true,
+    "OfferToSaveLogins": false,
+    "ExtensionSettings": {
+      "keepassxc-browser@keepassxc.org": {
+        "installation_mode": "normal_installed",
+        "install_url": "https://addons.mozilla.org/firefox/downloads/latest/keepassxc-browser/latest.xpi"
+      }
+    },
     "FirefoxHome": {
       "SponsoredTopSites": false,
       "SponsoredPocket": false,

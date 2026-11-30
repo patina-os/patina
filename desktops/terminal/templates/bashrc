@@ -14,5 +14,12 @@ if [[ $- == *i* ]]; then
   if command -v zoxide > /dev/null; then
     eval "$(zoxide init bash)"
   fi
+  # Debian names bat batcat; Zed from Flathub is dev.zed.Zed.
+  if ! command -v bat > /dev/null && command -v batcat > /dev/null; then
+    alias bat=batcat
+  fi
+  if ! command -v zed > /dev/null && command -v dev.zed.Zed > /dev/null; then
+    alias zed=dev.zed.Zed
+  fi
 fi
 # patina: end

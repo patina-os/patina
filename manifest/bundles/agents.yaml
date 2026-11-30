@@ -3,7 +3,7 @@
 # the only one with a free licence and the only one that runs local models.
 name: agents
 title: AI dev tools
-description: Claude Code · Codex · opencode · Claude Desktop · Ollama
+description: Claude Code · Codex · Claude Desktop · more · about 5 GB
 default: false
 packages:
   - nodejs   # the npm installs below

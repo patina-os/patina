@@ -10,4 +10,11 @@ if status is-interactive
     command -q starship; and starship init fish | source
     command -q zoxide; and zoxide init fish | source
     command -q atuin; and atuin init fish --disable-up-arrow | source
+    # Debian names bat batcat; Zed from Flathub is dev.zed.Zed.
+    if not command -q bat; and command -q batcat
+        alias bat batcat
+    end
+    if not command -q zed; and command -q dev.zed.Zed
+        alias zed dev.zed.Zed
+    end
 end

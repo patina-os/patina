@@ -126,6 +126,9 @@ ask() {
         # held it, this one, and Enter went on (pick).
         lines=("$(printf '%-9s %s' next "Go on with the ones marked [x] or installed")")
         for name in "${names[@]}"; do
+          # Minimal stands in for Standard only on a machine without it: nothing
+          # installed is removed, so beside Standard it would add nothing.
+          [[ "$name" != minimal || -z "${installed[desktop]:-}" || -n "${installed[minimal]:-}" ]] || continue
           line="[ ]"
           [[ -z "${on[$name]:-}" ]] || line="[x]"
           [[ -z "${installed[$name]:-}" ]] || line="installed ·"
@@ -444,7 +447,10 @@ install_upstream() {
           ;;
         npm)
           command -v npm > /dev/null || die "$key needs npm; the bundle must list nodejs and npm"
-          npm install --global --prefix "$HOME/.local" "$package"
+          # npm keeps every download in ~/.npm as well, over a gigabyte for the agents.
+          npm_cache="$(mktemp -d)"
+          npm install --global --prefix "$HOME/.local" --cache "$npm_cache" "$package"
+          rm -rf "$npm_cache"
           ;;
         uv)
           command -v uv > /dev/null || install_upstream uv
