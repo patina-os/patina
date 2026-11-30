@@ -74,8 +74,8 @@ High, all addressed in this round:
 
 ### What was changed
 
-patina: [patina-os/patina#142](https://github.com/patina-os/patina/pull/142). kortex:
-0.11.0, on its branch `claude/blissful-darwin-btl2iu`.
+patina: [patina-os/patina#142](https://github.com/patina-os/patina/pull/142). kortex 0.11.0:
+[patina-os/kortex#43](https://github.com/patina-os/kortex/pull/43).
 
 | Finding | Change | State |
 |---|---|---|
