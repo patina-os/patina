@@ -228,7 +228,7 @@ check_work() {
       ok "cloud: Nextcloud at $host, the client runs (its tray icon says how the sync goes)"
     fi
   fi
-  db="$(keepassxc_database --any)"
+  db="$(keepassxc_database)"
   if [[ -n "$db" && ! -f "$db" ]]; then
     bad "KeePassXC's database ${db/#"$HOME"/\~} is gone; patina welcome, Basic onboarding, passwords"
   elif [[ -n "$db" ]]; then

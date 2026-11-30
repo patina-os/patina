@@ -163,6 +163,7 @@ setup_step() {
     fi
     lines+=("$(printf '%-10s %s' cloud "Connect your cloud data · $([[ -n "$host" ]] && echo "now Nextcloud, $host" || echo Nextcloud)")")
     db="$(keepassxc_database)"
+    [[ -f "$db" ]] || db=""
     lines+=("$(printf '%-10s %s' passwords "Connect your password manager · $([[ -n "$db" ]] && echo "now ${db##*/}" || echo KeePassXC)")")
     mail="$(thunderbird_pref mail.identity.id1.useremail)"
     lines+=("$(printf '%-10s %s' mail "Set up your mail and calendar · $([[ -n "$mail" ]] && echo "now $mail" || echo Thunderbird)")")

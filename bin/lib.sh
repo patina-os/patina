@@ -286,15 +286,15 @@ nextcloud_address() {
   echo "${url%/}"
 }
 
-# The database KeePassXC opened last, from its own record; nothing before the first or
-# when that file is gone. keepassxc_database [--any] also prints a file that is gone.
+# The database KeePassXC opened last, from its own record, also when that file is gone;
+# nothing before the first.
 keepassxc_database() {
   local db cache="${XDG_CACHE_HOME:-$HOME/.cache}/keepassxc/keepassxc.ini"
   [[ -f "$cache" ]] || return 0
   db="$(kreadconfig6 --file "$cache" --group General --key LastActiveDatabase 2> /dev/null || true)"
   [[ -n "$db" ]] || db="$(kreadconfig6 --file "$cache" --group General --key LastOpenedDatabases 2> /dev/null || true)"
   db="${db%%,*}"
-  [[ -z "$db" ]] || [[ ! -f "$db" && "${1:-}" != --any ]] || echo "$db"
+  [[ -z "$db" ]] || echo "$db"
 }
 
 theme_dir() {
