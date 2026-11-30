@@ -9,6 +9,7 @@ usage: machine.sh image [--rebuild]   build patina-tr:latest (once; --rebuild an
        machine.sh up <name>           start a machine from it, as container tr-<name>
        machine.sh sh <name> [cmd…]    a shell (or a command) as the user patina in it
        machine.sh down <name>         remove it
+       machine.sh services [down]     a Nextcloud and a mail server for every machine
 
 Runs on the host with Docker. The image is Path A from the checkouts beside this one:
 PATINA_SRC (default: this repository) is copied to ~/.local/share/patina and
@@ -17,6 +18,12 @@ round tests the working tree. The agent is opencode with "Your own" API:
 TR_API_URL (default https://api.franconia.ai/v1) and TR_API_MODEL (default
 "Qwen 3.6 27B"); the key file holds a placeholder, since the session's proxy adds the
 real key. Each machine shares the host's network, so the proxy and its CA are used.
+
+services: Nextcloud 31 (container tr-nextcloud, SQLite) at http://127.0.0.1:8081, admin
+"admin", password "tr-admin-pass" (users: docker exec -u www-data tr-nextcloud php occ
+user:add …), and GreenMail (tr-mail) taking any user and password: SMTP 3025, IMAP
+3143, SMTPS 3465, IMAPS 3993. Both are for the test round only, plain HTTP on the
+loopback, which the proxy leaves alone.
 USAGE
 }
 
@@ -98,8 +105,29 @@ IN
   echo "machine.sh: $image built"
 }
 
+services() {
+  docker rm -f tr-nextcloud tr-mail > /dev/null 2>&1 || true
+  [[ "${1:-}" == down ]] && return
+  docker run -d --name tr-nextcloud -p 127.0.0.1:8081:80 \
+    -e SQLITE_DATABASE=nextcloud -e NEXTCLOUD_ADMIN_USER=admin \
+    -e NEXTCLOUD_ADMIN_PASSWORD=tr-admin-pass \
+    -e NEXTCLOUD_TRUSTED_DOMAINS='localhost 127.0.0.1' nextcloud:31-apache > /dev/null
+  docker run -d --name tr-mail -p 127.0.0.1:3025:3025 -p 127.0.0.1:3143:3143 \
+    -p 127.0.0.1:3465:3465 -p 127.0.0.1:3993:3993 greenmail/standalone:2.1.3 > /dev/null
+  for _ in $(seq 120); do
+    # The login page answers once the installation is done; the host may lack the Go yq.
+    [[ "$(curl -s -o /dev/null -m 5 -w '%{http_code}' http://127.0.0.1:8081/login)" == 200 ]] && break
+    sleep 2
+  done
+  echo "machine.sh: Nextcloud at http://127.0.0.1:8081, mail at 127.0.0.1:3025/3143"
+}
+
 cmd="${1:-}"
 case "$cmd" in
+  services)
+    docker_up
+    services "${2:-}"
+    ;;
   image)
     docker_up
     if [[ "${2:-}" == --rebuild ]] || ! docker image inspect "$image" > /dev/null 2>&1; then
