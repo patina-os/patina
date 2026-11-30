@@ -14,7 +14,8 @@
 # tool's name: they run without asking, every other tool of the service asks first
 # (`service_permissions` in bin/lib.sh writes the rules into opencode's file). A
 # pattern that matches no tool does no harm, the tool then asks; one too wide lets a
-# change through, so a pattern starts with the verb, never `*list*`.
+# change through, so a pattern starts with the verb, never `*list*`; where a service's
+# tool names put a word before the verb, list the reads by exact name (nextcloud).
 linear:
   description: Linear · issues and projects
   sign_in: browser
@@ -54,10 +55,44 @@ github:
       Authorization: Bearer ${PATINA_GITHUB_TOKEN}
 nextcloud:
   # A community server (nextcloud-mcp-server, AGPL-3.0), run by uv from PyPI; Nextcloud
-  # makes none of its own. Calendar and tasks, notes, files, contacts, Deck and more.
+  # makes none of its own. Pinned, since `reads` names its tools: a new version is
+  # checked against them first (its tools/list, each read's readOnlyHint). Only the
+  # apps the line promises are on: all of them gave the agent 130 tools, about 38,000
+  # tokens a request, and worse answers (test round of 30 November 2026). The reads by
+  # exact name: "nc_*_list_*" also matched nc_shopping_list_delete_list.
   description: Nextcloud · calendar and tasks, notes, files, contacts
   sign_in: token
-  reads: ["nc_*_get_*", "nc_*_list_*", "nc_*_search_*"]
+  reads:
+    - nc_calendar_find_availability
+    - nc_calendar_get_event
+    - nc_calendar_get_upcoming_events
+    - nc_calendar_list_calendars
+    - nc_calendar_list_events
+    - nc_calendar_list_todos
+    - nc_calendar_search_todos
+    - nc_contacts_list_addressbooks
+    - nc_contacts_list_contacts
+    - nc_contacts_search_contacts
+    - nc_notes_get_attachment
+    - nc_notes_get_note
+    - nc_notes_list_notes
+    - nc_notes_search_notes
+    - nc_share_get
+    - nc_share_list
+    - nc_webdav_find_by_name
+    - nc_webdav_find_by_tag_name
+    - nc_webdav_find_by_type
+    - nc_webdav_get_file_tags
+    - nc_webdav_list_comments
+    - nc_webdav_list_directory
+    - nc_webdav_list_favorites
+    - nc_webdav_list_tags
+    - nc_webdav_list_trash
+    - nc_webdav_list_versions
+    - nc_webdav_read_file
+    - nc_webdav_read_version
+    - nc_webdav_search_files
+    - nc_webdav_view_image
   token: an app password, made in your Nextcloud under Settings › Security
   ask:
     - key: HOST
@@ -66,14 +101,20 @@ nextcloud:
       prompt: Your Nextcloud user name
   opencode:
     type: local
-    command: [uvx, nextcloud-mcp-server, run, --transport, stdio]
+    command:
+      [uvx, nextcloud-mcp-server@0.229.0, run, --transport, stdio,
+       --enable-app, calendar, --enable-app, contacts, --enable-app, notes,
+       --enable-app, sharing, --enable-app, webdav]
     environment:
       NEXTCLOUD_HOST: ${HOST}
       NEXTCLOUD_USERNAME: ${LOGIN}
       NEXTCLOUD_PASSWORD: '{file:${TOKEN_FILE}}'
   hermes:
     command: uvx
-    args: [nextcloud-mcp-server, run, --transport, stdio]
+    args:
+      [nextcloud-mcp-server@0.229.0, run, --transport, stdio,
+       --enable-app, calendar, --enable-app, contacts, --enable-app, notes,
+       --enable-app, sharing, --enable-app, webdav]
     env:
       NEXTCLOUD_HOST: ${HOST}
       NEXTCLOUD_USERNAME: ${LOGIN}
