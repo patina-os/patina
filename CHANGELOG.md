@@ -6,6 +6,8 @@ All notable changes to patina are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0-alpha.18] - 2026-12-01
+
 ### Added
 
 Getting work-ready, after the test round of 30 November 2026 (`docs/test-round.md`):
@@ -1592,7 +1594,8 @@ README says how, and the test report form on GitHub takes the results.
 - CI: shellcheck and yamllint; smoke run in containers of the base on x86_64 and
   aarch64.
 
-[Unreleased]: https://github.com/patina-os/patina/compare/v0.1.0-alpha.17...main
+[Unreleased]: https://github.com/patina-os/patina/compare/v0.1.0-alpha.18...main
+[0.1.0-alpha.18]: https://github.com/patina-os/patina/releases/tag/v0.1.0-alpha.18
 [0.1.0-alpha.17]: https://github.com/patina-os/patina/releases/tag/v0.1.0-alpha.17
 [0.1.0-alpha.16]: https://github.com/patina-os/patina/releases/tag/v0.1.0-alpha.16
 [0.1.0-alpha.15]: https://github.com/patina-os/patina/releases/tag/v0.1.0-alpha.15
