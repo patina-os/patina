@@ -99,6 +99,12 @@ The test round of 25 November 2026 (`docs/test-round.md`):
   text, the provider's and the agent's errors say what to do, code blocks keep their
   lines, Markdown is read in rows and notifications, and the last conversation
   survives a restart.
+- kortex 0.11.0, the fixes of the test round of 30 November: a connected service's
+  reads, changes and deletes are told apart (every Nextcloud tool read as a change),
+  a service that did not start is said in the conversation with what to do, `ps e`
+  always asks, a public link or a deletion says what it means, "Done so far" names
+  steps in words and marks the failed ones, a request of another conversation that
+  waits for your answer has a row of its own, and a rate limit names the AI provider.
 - The welcome's cloud step takes the address your browser shows (`/apps/files`,
   `/login…`), trims a pasted space, asks again with what you typed when no Nextcloud
   answers, and says that the client's own window, Connect, is the last step and what to
