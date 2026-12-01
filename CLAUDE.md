@@ -110,7 +110,9 @@ packs. Audience: developers and privacy-minded users in the EU.
   (November 2026, after a change of GRUB's boot order asked more than ten times; that
   Hermes then runs a plain `sudo` unasked in that time is accepted). The services it works
   with are MCP presets (Linear, Notion, GitHub, Nextcloud), off until `patina ai
-  connect` turns one on; a token is asked for on a terminal and kept in a file only the
+  connect` turns one on (Nextcloud's server pinned and limited to calendar and tasks,
+  contacts, notes, shares and files, its reads by exact name, after the test round of
+  30 November 2026); a token is asked for on a terminal and kept in a file only the
   user can read (October 2026). A service's tools that change something ask first, as
   a command does, through rules `patina ai connect` and the install write for every
   server; the ones a preset names as reading only (`reads`) do not, and neither do
@@ -250,16 +252,25 @@ packs. Audience: developers and privacy-minded users in the EU.
   the agent, its provider's login, its services, the user's instructions and one yes
   per task, so none reads as
   Nextcloud's or an internet provider's; your cloud data, Nextcloud today; your
-  password manager, KeePassXC today; a provider list appears in a step once it has a
-  second provider; November 2026), saying so while a cloud agent is not logged in;
-  then the bundles the machine lacks with the agent tools among them as AI dev tools, "Theme,
+  password manager, KeePassXC today; your mail, Thunderbird; git and an SSH key; a
+  provider list appears in a step once it has a second provider; November 2026, mail
+  and git after the test round of 30 November), saying so while a cloud agent is not
+  logged in; then the bundles the machine lacks with the agent tools among them as AI dev tools, "Theme,
   update and check" (`patina theme`, `patina update`, `patina doctor`, in a menu of
   its own), and the first keys. Nextcloud is the client's own wizard with the address
   the welcome asks filled in, so the client logs in through the browser and asks what
-  to sync, and KeePassXC opens the `.kdbx` found in the client's sync folders or one
-  picked with kdialog; nothing else of either app's is set (November 2026; other clouds
-  may follow, and KeePassXC as the desktop's password store in KWallet's place waits
-  for a test on real hardware, since every login KWallet holds is asked for again).
+  to sync, and KeePassXC opens the `.kdbx` found in the client's sync folders, one
+  picked with kdialog or a new one made in the first sync folder; then KeePassXC starts
+  at login in the tray, locks when idle and fills logins in Firefox ESR through
+  KeePassXC-Browser, which Firefox's policies install while they turn off Firefox's
+  offer to save a login (30 November 2026, a decision of the maintainer's after the
+  test round, in place of "nothing else of either app's is set"). The mail step opens
+  Thunderbird's own wizard and, with a Nextcloud account, adds its calendar and
+  contacts to Thunderbird's profile while Thunderbird is closed; the git step sets the
+  name, e-mail and `main`, and makes an SSH key with a passphrase the user types. Other
+  clouds may follow, and KeePassXC as the desktop's password store in KWallet's place
+  waits for a test on real hardware, since every login KWallet holds is asked for
+  again.
   Its window is as large as its halves need, in characters, which the desktop's size
   for new windows leaves alone, so btop always draws (November 2026); a screen too
   small for both halves gets a window that fits it, the welcome alone. The AI and app
@@ -384,7 +395,7 @@ packs. Audience: developers and privacy-minded users in the EU.
 | `iso/` | live-build configuration, Calamares configuration and branding, the templates `iso/live/assets.sh` renders from the theme (installer artwork, icons and stylesheet, the live system's fonts, the Wi-Fi step's terminal), with the boot menus of `defaults/boot/grub/`, first-boot unit, QEMU boot tests (Phase 3); the arm64 image's kernel settings (`live/arch/`) and the installer step for laptops that boot with a device tree; `disk/` Try patina's disk image and the installer's pages for its setup window |
 | `docs/` | roadmap, branding and trademark rules, tested hardware, `credits.yaml` (the people and projects patina is made of: `patina credits`, the installer's last slide and the README's Credits section), the manual VM run that closes Phases 1 and 2 (`vm-run.md`), the manual run on a Snapdragon X Elite laptop that Phase 4 needs, Debian written by hand beside Windows and then Path A (`x-elite-run.md`), the record of the AI agent's test run of November 2026, with opencode and Hermes side by side and what is still open (`agent-test.md`); the record of the test rounds run by `.claude/workflows/testround.js`, newest first, what each found, changed and left open (`test-round.md`); `design/` keeps design explorations as self-contained HTML pages (`futures.html`: the eight directions of the 2026 redesign, candidates for more themes); `screenshots/` holds the installer, desktop, start menu and command palette screenshots the README shows, taken by the image's boot test and by the desktop workflow's headless Plasma session, refreshed per release |
 | `.github/workflows/` | lint (shellcheck, yamllint), smoke (Debian containers, x86_64 and aarch64), desktop (Path A plus a Plasma X11 session on a virtual framebuffer, screenshots), iso (build, boot test, Try patina's disk image built and booted, then started twice behind patina's boot splash, release; a release has both images and the amd64 disk, the arm64 image before its manual install check), release (run by hand: tags `main` as `v<version>` once `CHANGELOG.md` has the section and lint and smoke passed, and starts iso on the tag) |
-| `.claude/` | the test round for Claude Code: `workflows/testround.js`, testers for onboarding, daily use, the look and kortex with a real model, their findings merged and checked by a skeptic per repository; `testround/machine.sh` the Debian 13 containers they test in (Plasma, Path A, kortex from the working tree beside this one) |
+| `.claude/` | the test round for Claude Code: `workflows/testround.js`, testers for onboarding, daily use, the look and kortex with a real model (or, with `set: 'work'`, for getting work-ready: cloud, passwords, mail, office, a developer's first day, kortex on work tasks), their findings merged and checked by a skeptic per repository; `testround/machine.sh` the Debian 13 containers they test in (Plasma, Path A, kortex from the working tree beside this one) and, for the work round, a Nextcloud and a mail server beside them |
 | `.github/ISSUE_TEMPLATE/` | the test report form testers fill in after a run of `docs/vm-run.md` or `docs/x-elite-run.md` |
 
 Each directory's README is the authority on its file format.

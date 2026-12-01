@@ -9,14 +9,21 @@ usage: machine.sh image [--rebuild]   build patina-tr:latest (once; --rebuild an
        machine.sh up <name>           start a machine from it, as container tr-<name>
        machine.sh sh <name> [cmd…]    a shell (or a command) as the user patina in it
        machine.sh down <name>         remove it
+       machine.sh services [down]     a Nextcloud and a mail server for every machine
 
 Runs on the host with Docker. The image is Path A from the checkouts beside this one:
 PATINA_SRC (default: this repository) is copied to ~/.local/share/patina and
 KORTEX_SRC (default: ../kortex beside it) is installed over the pinned release, so a
 round tests the working tree. The agent is opencode with "Your own" API:
 TR_API_URL (default https://api.franconia.ai/v1) and TR_API_MODEL (default
-"Qwen 3.6 27B"); the key file holds a placeholder, since the session's proxy adds the
+"Qwen 3.8 27B"); the key file holds a placeholder, since the session's proxy adds the
 real key. Each machine shares the host's network, so the proxy and its CA are used.
+
+services: Nextcloud 31 (container tr-nextcloud, SQLite) at http://127.0.0.1:8081, admin
+"admin", password "tr-admin-pass" (users: docker exec -u www-data tr-nextcloud php occ
+user:add …), and GreenMail (tr-mail) taking any user and password: SMTP 3025, IMAP
+3143, SMTPS 3465, IMAPS 3993. Both are for the test round only, plain HTTP on the
+loopback, which the proxy leaves alone.
 USAGE
 }
 
@@ -24,7 +31,7 @@ here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 PATINA_SRC="${PATINA_SRC:-$(cd "$here/../.." && pwd)}"
 KORTEX_SRC="${KORTEX_SRC:-$(cd "$PATINA_SRC/.." && pwd)/kortex}"
 api_url="${TR_API_URL:-https://api.franconia.ai/v1}"
-api_model="${TR_API_MODEL:-Qwen 3.6 27B}"
+api_model="${TR_API_MODEL:-Qwen 3.8 27B}"
 ca="${TR_CA:-/root/.ccr/ca-bundle.crt}"
 image=patina-tr:latest
 
@@ -42,8 +49,9 @@ run_args() {
   for v in HTTPS_PROXY HTTP_PROXY https_proxy http_proxy NO_PROXY no_proxy; do
     [[ -n "${!v:-}" ]] && a+=(-e "$v=${!v}")
   done
+  # uv (the Nextcloud service's uvx) trusts only its own roots unless told otherwise.
   [[ -s "$ca" ]] && a+=(-v "$ca:/usr/local/share/ca-certificates/session-proxy.crt:ro"
-    -e NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/session-proxy.crt)
+    -e NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/session-proxy.crt -e UV_NATIVE_TLS=1)
   a+=(-v "$PATINA_SRC:/src/patina:ro" -v "$KORTEX_SRC:/src/kortex:ro")
   printf '%s\n' "${a[@]}"
 }
@@ -98,8 +106,29 @@ IN
   echo "machine.sh: $image built"
 }
 
+services() {
+  docker rm -f tr-nextcloud tr-mail > /dev/null 2>&1 || true
+  [[ "${1:-}" == down ]] && return
+  docker run -d --name tr-nextcloud -p 127.0.0.1:8081:80 \
+    -e SQLITE_DATABASE=nextcloud -e NEXTCLOUD_ADMIN_USER=admin \
+    -e NEXTCLOUD_ADMIN_PASSWORD=tr-admin-pass \
+    -e NEXTCLOUD_TRUSTED_DOMAINS='localhost 127.0.0.1' nextcloud:31-apache > /dev/null
+  docker run -d --name tr-mail -p 127.0.0.1:3025:3025 -p 127.0.0.1:3143:3143 \
+    -p 127.0.0.1:3465:3465 -p 127.0.0.1:3993:3993 greenmail/standalone:2.1.3 > /dev/null
+  for _ in $(seq 120); do
+    # The login page answers once the installation is done; the host may lack the Go yq.
+    [[ "$(curl -s -o /dev/null -m 5 -w '%{http_code}' http://127.0.0.1:8081/login)" == 200 ]] && break
+    sleep 2
+  done
+  echo "machine.sh: Nextcloud at http://127.0.0.1:8081, mail at 127.0.0.1:3025/3143"
+}
+
 cmd="${1:-}"
 case "$cmd" in
+  services)
+    docker_up
+    services "${2:-}"
+    ;;
   image)
     docker_up
     if [[ "${2:-}" == --rebuild ]] || ! docker image inspect "$image" > /dev/null 2>&1; then

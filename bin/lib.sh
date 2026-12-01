@@ -246,6 +246,57 @@ service_permissions() {
   ' "$1"
 }
 
+# Values the Nextcloud client keeps per account, from its configuration (an INI file Qt
+# writes, accounts in [Accounts] as 0\url=...): `url`, the account's address,
+# `dav_user`, its user name, or `localPath`, each sync folder (0\Folders\1\localPath=...,
+# FoldersWithPlaceholders for virtual files). Nothing without an account.
+# nextcloud_values url|dav_user|localPath
+nextcloud_values() {
+  local cfg="${XDG_CONFIG_HOME:-$HOME/.config}/Nextcloud/nextcloud.cfg"
+  [[ -f "$cfg" ]] || return 0
+  awk -v want="$1" '
+    /^\[/ { accounts = ($0 == "[Accounts]"); next }
+    accounts && index($0, "=") {
+      key = substr($0, 1, index($0, "=") - 1)
+      value = substr($0, index($0, "=") + 1)
+      n = split(key, part, /[\\]/)
+      if (part[n] == want && (n == 2 || n == 4)) {
+        gsub(/^"|"$/, "", value)
+        print value
+      }
+    }' "$cfg"
+}
+
+# A Nextcloud's address from what a user types or pastes: spaces trimmed, https:// when
+# no scheme is given, and a page's path cut where Nextcloud's own starts (/index.php,
+# /apps/, /login, /s/, /f/, /remote.php), so the address bar's text works; a
+# Nextcloud in a subfolder (example.eu/cloud) keeps it. nextcloud_address <text>
+nextcloud_address() {
+  local url="$1"
+  url="${url#"${url%%[![:space:]]*}"}"
+  url="${url%"${url##*[![:space:]]}"}"
+  [[ -n "$url" ]] || return 0
+  [[ "$url" == *://* ]] || url="https://$url"
+  url="${url%%\?*}"
+  url="${url%%#*}"
+  local cut
+  for cut in /index.php /apps/ /login /s/ /f/ /remote.php /ocs/ /settings/; do
+    url="${url%%"$cut"*}"
+  done
+  echo "${url%/}"
+}
+
+# The database KeePassXC opened last, from its own record, also when that file is gone;
+# nothing before the first.
+keepassxc_database() {
+  local db cache="${XDG_CACHE_HOME:-$HOME/.cache}/keepassxc/keepassxc.ini"
+  [[ -f "$cache" ]] || return 0
+  db="$(kreadconfig6 --file "$cache" --group General --key LastActiveDatabase 2> /dev/null || true)"
+  [[ -n "$db" ]] || db="$(kreadconfig6 --file "$cache" --group General --key LastOpenedDatabases 2> /dev/null || true)"
+  db="${db%%,*}"
+  [[ -z "$db" ]] || echo "$db"
+}
+
 theme_dir() {
   local d
   [[ "$1" =~ ^[a-z0-9][a-z0-9-]*$ ]] || return 1

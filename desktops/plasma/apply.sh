@@ -1129,9 +1129,19 @@ if [[ "$percent" -gt 0 ]]; then
            END { if (!first && fallback) print fallback }')"
   fi
   if [[ "$screen" =~ ^([0-9]+)x([0-9]+)$ ]]; then
+    sw="${BASH_REMATCH[1]}"
+    sh="${BASH_REMATCH[2]}"
+    w=$(( sw * percent / 100 ))
+    h=$(( sh * percent / 100 ))
+    # The smallest size (windows.min_size), within 95% of the width and 90% of the
+    # height, which leaves the bar and a frame free.
+    if [[ "$(yq eval '.windows.min_size // ""' "$settings")" =~ ^([0-9]+)x([0-9]+)$ ]]; then
+      (( w >= BASH_REMATCH[1] )) || w=$(( BASH_REMATCH[1] < sw * 95 / 100 ? BASH_REMATCH[1] : sw * 95 / 100 ))
+      (( h >= BASH_REMATCH[2] )) || h=$(( BASH_REMATCH[2] < sh * 90 / 100 ? BASH_REMATCH[2] : sh * 90 / 100 ))
+    fi
     kset kwinrulesrc Description "patina: a new window opens at $percent% of the screen" "$rule"
     kset kwinrulesrc types 1 "$rule"
-    kset kwinrulesrc size "$(( BASH_REMATCH[1] * percent / 100 )),$(( BASH_REMATCH[2] * percent / 100 ))" "$rule"
+    kset kwinrulesrc size "$w,$h" "$rule"
     kset kwinrulesrc sizerule 3 "$rule"
     # An app that remembers a maximised window (Firefox on a small screen) opens at the
     # size too; maximising it afterwards stays the user's.
@@ -1283,6 +1293,14 @@ if command -v flatpak > /dev/null &&
     ! flatpak override --user --show 2> /dev/null | grep -q 'xdg-config/kdeglobals:ro'; then
   say "flatpak: letting apps read kdeglobals"
   flatpak override --user --filesystem=xdg-config/kdeglobals:ro
+  changed
+fi
+# Element keeps its keys in the desktop's wallet: its Flatpak may not reach KWallet by
+# itself, and its first start stopped at "encryption is not available".
+if command -v flatpak > /dev/null && flatpak_installed im.riot.Riot &&
+    ! flatpak override --user --show im.riot.Riot 2> /dev/null | grep -q 'org.kde.kwalletd6=talk'; then
+  say "flatpak: letting Element reach the wallet"
+  flatpak override --user --talk-name=org.kde.kwalletd6 im.riot.Riot
   changed
 fi
 

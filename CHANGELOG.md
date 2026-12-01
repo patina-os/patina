@@ -8,6 +8,28 @@ All notable changes to patina are documented here. The format follows
 
 ### Added
 
+Getting work-ready, after the test round of 30 November 2026 (`docs/test-round.md`):
+
+- The welcome's basic onboarding sets up your mail: Thunderbird's own wizard asks for
+  your address, and once your Nextcloud is connected, its calendar and contacts are
+  added to Thunderbird, which asks for the Nextcloud password once.
+- The welcome sets up git: your name and e-mail for commits, `main` as the first
+  branch, and an SSH key with a passphrase you type, whose public half it shows with
+  where it goes.
+- The passwords step can make a new KeePassXC database in your Nextcloud folder, says
+  which one is connected, and sets KeePassXC up for the day: it starts at login in the
+  tray, locks itself when idle and fills your logins in Firefox ESR through
+  KeePassXC-Browser, which Firefox's policies now install. Firefox no longer offers to
+  save logins of its own.
+- `patina doctor` says when your Nextcloud does not answer or its client is not
+  running, when KeePassXC's database is gone, when git has no name and e-mail, when a
+  connected service does not start, and when Euro-Office's repository cannot be
+  reached or its key has expired.
+- git shows diffs through delta, which the desktop bundle installs, unless you set a
+  pager of your own; `bat` and `zed` work in the terminal (Debian names one `batcat`,
+  Flathub the other `dev.zed.Zed`), and the commands Flatpak apps export are on the
+  PATH.
+
 - One yes for the rest of a task, for those who want it: `patina ai handover on`, or
   "Allow the rest of this task" in the welcome's AI menu. opencode asks before each
   change; with this, a question in the command palette has a third answer, "Allow the
@@ -27,6 +49,22 @@ All notable changes to patina are documented here. The format follows
   request before it restarts the agent.
 
 ### Security
+
+The test round of 30 November 2026 (`docs/test-round.md`):
+
+- The agent no longer runs `ps` with BSD's `e` unasked: it printed every program's
+  environment, a connected Nextcloud's app password among them, and sent it to the
+  model's provider. `findmnt -F` and `apt-cache -c`, which print a file they are given,
+  and `git status`, which runs what a repository's settings name, ask too.
+- The Nextcloud service's reading tools are named one by one: the pattern
+  `nc_*_list_*` also let a shopping list's delete run without asking. The service runs
+  a pinned server with calendar and tasks, contacts, notes, shares and files only, 57
+  tools in place of 130, so each request sends the model far less; a migration moves a
+  connected one over.
+- The agent's instruction tells it never to write a line that is only a redirect
+  (`> file`), which empties a file without a question (opencode asks for none), never
+  to take a password in the chat or move a file through it, and never to make an SSH
+  key without a passphrase.
 
 The test round of 25 November 2026 (`docs/test-round.md`):
 
@@ -61,6 +99,21 @@ The test round of 25 November 2026 (`docs/test-round.md`):
   text, the provider's and the agent's errors say what to do, code blocks keep their
   lines, Markdown is read in rows and notifications, and the last conversation
   survives a restart.
+- The welcome's cloud step takes the address your browser shows (`/apps/files`,
+  `/login…`), trims a pasted space, asks again with what you typed when no Nextcloud
+  answers, and says that the client's own window, Connect, is the last step and what to
+  pick when KDE Wallet asks. `patina ai connect nextcloud` takes the address and user
+  from the client, and says whether the server did not start or refused the login.
+- The Standard bundle's line names Nextcloud, Euro-Office, Thunderbird and KeePassXC;
+  headstart and the agent tools say they take about 5 GB each, and npm's download
+  cache no longer stays behind. Minimal is no longer offered beside Standard.
+- New windows open at 70% of the screen but no smaller than 1200x700
+  (`windows.min_size`), within the screen: at 1366x768 Thunderbird's folders were cut.
+- Thunderbird sends no telemetry (its policies), and Element reaches the wallet, so its
+  first start no longer stops at "encryption is not available".
+- The agent knows where the work apps keep their state, that file sync is the
+  Nextcloud client's, Thunderbird's own ways to add mail, a calendar and contacts,
+  that the session runs an ssh-agent, and that a slow service is not a disconnected one.
 
 - The start menu and the other panel popups are one pane of glass, a little clearer
   (`start_menu.glass` 60 in place of 72): the 6 px frame inside their edge, which had
@@ -91,6 +144,11 @@ The test round of 25 November 2026 (`docs/test-round.md`):
 
 ### Fixed
 
+- The installer's model page no longer promises a larger model from 20 GB.
+- The dark mode's inactive window headers draw their text in base04, readable.
+- `patina update` on a checkout that follows no branch says so, not that a change of
+  yours is in the way.
+- starship's package version in the theme's yellow, readable in the light mode.
 - Firefox ESR is the default web browser, so the bar's browser, Meta+B, web links and
   the start menu no longer open Konqueror, which Debian's Plasma brings and which
   claimed web links first on a desktop where nobody picked a browser. Konqueror stays

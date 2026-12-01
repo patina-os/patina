@@ -243,7 +243,9 @@ opencode:
         "kreadconfig6 --file kdeglobals *": allow
         "kreadconfig6 --file *rc *": allow
         "kreadconfig6 --group *": allow
-        "git status*": allow
+        # git status runs what a repository's settings name (core.fsmonitor): it asks,
+        # as git diff and git log do (kept by name, see above)
+        "git status*": ask
         "patina help*": allow
         "patina version*": allow
         "patina --version": allow
@@ -309,8 +311,8 @@ opencode:
         "kreadconfig6 --file *rc * 2>&1": allow
         "kreadconfig6 --group * 2>/dev/null": allow
         "kreadconfig6 --group * 2>&1": allow
-        "git status* 2>/dev/null": allow
-        "git status* 2>&1": allow
+        "git status* 2>/dev/null": ask
+        "git status* 2>&1": ask
         # the checks, last
         "*>*>*": ask
         "*<*": ask
@@ -329,3 +331,16 @@ opencode:
         "kreadconfig6 --group *--file*": ask
         "kreadconfig6 --file */* -*": ask
         "kreadconfig6 *--file *--file*": ask
+        # BSD's e prints every process's environment, the tokens a service is given in
+        # it too: a word that is e or starts with it, and BSD's letter groups with an e
+        "ps e*": ask
+        "ps * e*": ask
+        "ps a*e*": ask
+        "ps x*e*": ask
+        "ps u*e*": ask
+        "ps w*e*": ask
+        # options that print a file they are given
+        "findmnt *-F*": ask
+        "findmnt *--tab-file*": ask
+        "apt-cache *-c*": ask
+        "apt-cache *--config-file*": ask
