@@ -203,7 +203,8 @@ take() {
     "$PATINA_PATH/bin/patina-ai" connect "$value" || warn "legend: $value is not connected; patina ai connect $value tries again"
   done < <(yq eval '.services // [] | .[]' "$file")
 
-  if yq eval -e '.cloud or .mail or .git' "$file" > /dev/null 2>&1; then
+  # From the welcome's onboarding (PATINA_LEGEND_SETUP=0), which is open already.
+  if [[ "${PATINA_LEGEND_SETUP:-1}" != 0 ]] && yq eval -e '.cloud or .mail or .git' "$file" > /dev/null 2>&1; then
     say "legend: the onboarding next, with $(yq eval '.name' "$file")'s values filled in"
     exec "$PATINA_PATH/bin/patina-welcome" --setup
   fi

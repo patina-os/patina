@@ -316,7 +316,9 @@ packs. Audience: developers and privacy-minded users in the EU.
   Linux desktop). It is inside patina, as data and a thin command, since its steps are
   the welcome's. A legend holds no command, password or key and never turns on an AI
   agent, which stays the user's choice; every step still asks; and it is a local file,
-  never an address patina fetches. A team's own legends live outside patina.
+  never an address patina fetches. A team's own legends live outside patina. The
+  welcome's onboarding offers it first, as "Use your workplace's setup file": legend is
+  the format's name, not a word a new user knows.
 - Try patina for Windows: TryPatina.exe (`patina-os/win-emulator`, Go, GPL-3.0-or-later)
   sets up stock QEMU from winget on the Windows Hypervisor Platform, asks in a setup
   window what the installer asks (the account; the language, keyboard and time zone,

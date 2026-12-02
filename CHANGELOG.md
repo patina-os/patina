@@ -14,7 +14,8 @@ All notable changes to patina are documented here. The format follows
   with the Nextcloud's address, the mail domain and the SSH keys page filled in. Every
   step still asks; a legend holds values only, no command, password or key, and never
   turns on an AI agent. `patina legend --check <file>` only shows one,
-  `defaults/legend/_template.yaml` is one to copy. A draft: not yet run on a real
+  `defaults/legend/_template.yaml` is one to copy. The welcome's basic onboarding has
+  it as its first line, "Use your workplace's setup file", with a file dialog. A draft: not yet run on a real
   desktop.
 - The desktop bundle installs NetworkManager's OpenVPN plugin, for a legend's OpenVPN
   file.

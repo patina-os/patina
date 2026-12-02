@@ -146,16 +146,17 @@ steps() {
 setup_step() {
   local ai agent host db mail name choice legend
   local -a lines
-  # A workplace's legend (patina legend) is named: its values are filled in below.
-  legend="$(legend_value .name)"
   while true; do
+    # A workplace's legend (patina legend) first, in plain words, since it fills in the
+    # steps below; once one is taken it is named.
+    legend="$(legend_value .name)"
     ai="$(cat "$PATINA_STATE/ai" 2> /dev/null || echo none)"
     agent="$(cat "$PATINA_STATE/ai-agent" 2> /dev/null || echo opencode)"
     host="$(nextcloud_values url)"
     host="${host%%$'\n'*}"   # the first account
     host="${host#*://}"
     host="${host%%/*}"
-    lines=()
+    lines=("$(printf '%-10s %s' work "Use your workplace's setup file · $([[ -n "$legend" ]] && echo "now $legend's" || echo "fills in the steps below")")")
     if [[ "$ai" == none ]]; then
       lines+=("$(printf '%-10s %s' ai "Set up the AI agent")")
     elif [[ "$ai" == cloud ]] && ! ai_logged_in "$agent" "$(cat "$PATINA_STATE/ai-provider" 2> /dev/null || true)"; then
@@ -182,9 +183,26 @@ setup_step() {
       passwords) passwords_step ;;
       mail) mail_step ;;
       git) git_step ;;
+      work) legend_step ;;
       *) return 0 ;;
     esac
   done
+}
+
+# A workplace's setup file, its legend: picked with Plasma's file dialog, or its path
+# typed where there is none, then patina legend, which checks it, shows what it holds
+# and asks. It comes back to this menu, so it opens no onboarding of its own.
+legend_step() {
+  local file
+  say "your workplace's setup file is a .yaml your team gave you, with its cloud, mail, VPN and apps"
+  if command -v kdialog > /dev/null && [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+    file="$(kdialog --title "Your workplace's setup file" --getopenfilename "$HOME" \
+      "*.yaml *.yml|Setup files (*.yaml)" 2> /dev/null)" || return 0
+  else
+    file="$(gum input --header "The file's path · Ctrl+C: Back" --placeholder "$HOME/Downloads/acme.yaml")" || return 0
+  fi
+  [[ -n "$file" ]] || return 0
+  PATINA_LEGEND_SETUP=0 "$PATINA_PATH/bin/patina-legend" "$file" || true
 }
 
 # The AI agent's own menu, back to the onboarding with Back: turn it on or change it,
