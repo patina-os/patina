@@ -181,6 +181,16 @@ Enter, Ctrl+C), and typing narrows a list. Its "Don't open at login" keeps it in
 only ("Welcome to patina", or `patina welcome` in a terminal), and "Open at every login
 again" brings it back; KDE's own Welcome Center stays off.
 
+A workplace can hand a new colleague its legend, one file with what the steps above
+ask: `patina legend acme.yaml` checks it, shows what it holds and, after a yes, installs
+the bundles it names, imports its VPN files (WireGuard or OpenVPN, beside the legend,
+each person's own) into NetworkManager, connects the agent's services and opens the
+onboarding with the Nextcloud's address, the mail domain and the page for the SSH key
+filled in. Every step still asks. A legend is values only, never a command, a password
+or a key, and a file you were given, never an address patina fetches;
+`defaults/legend/_template.yaml` is one to copy, `patina legend --check <file>` only
+shows one, and `patina legend` says what of yours is still open.
+
 `patina install --list` shows the bundles, `patina doctor` checks the result,
 `patina theme list` and `patina theme set <name>` switch the theme (`PATINA_THEME=<name>`
 picks one for the install), and `patina update` runs `git pull`, then any pending

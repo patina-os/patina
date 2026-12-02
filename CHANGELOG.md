@@ -6,6 +6,19 @@ All notable changes to patina are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `patina legend <file>` takes a workplace's legend, one file a team shares: it
+  installs the bundles it names, imports its WireGuard or OpenVPN files into
+  NetworkManager (left off), connects the AI agent's services and opens the onboarding
+  with the Nextcloud's address, the mail domain and the SSH keys page filled in. Every
+  step still asks; a legend holds values only, no command, password or key, and never
+  turns on an AI agent. `patina legend --check <file>` only shows one,
+  `defaults/legend/_template.yaml` is one to copy. A draft: not yet run on a real
+  desktop.
+- The desktop bundle installs NetworkManager's OpenVPN plugin, for a legend's OpenVPN
+  file.
+
 ## [0.1.0-alpha.18] - 2026-12-01
 
 ### Added

@@ -41,6 +41,21 @@ repository, under `~/.config/patina/`, so `git pull` never clobbers them.
   files (Zed with telemetry and AI off, opencode pointed at Ollama and asking before
   every change), each with the file it owns and the bundle item that must be installed
   for it to apply.
+- `legend/`: the format of a legend, the one file a workplace shares so a new
+  colleague's machine is set up for it (`patina legend <file>`); `_template.yaml` is
+  one to copy, and a team keeps its own outside patina. `legend: 1` is the format's
+  version and `name` the workplace's; every other block may be left out:
+  `cloud.nextcloud`, the address the cloud step has filled in; `mail.domain`, named
+  before Thunderbird asks for the address and shown where git asks for the e-mail;
+  `git.keys_page`, where a new SSH key is pasted; `vpn`, files beside the legend
+  (`type: wireguard` with a `.conf`, `openvpn` with an `.ovpn`), each person's own,
+  imported into NetworkManager and left off; `bundles`, patina's bundles the work
+  needs, never an AI agent's; `services`, presets of `services.yaml` to connect.
+  A legend is values for steps patina has: `patina legend` refuses a key it does not
+  know and a value not in the shape its step takes, before it shows or changes
+  anything, and a legend holds no command, password or key. The one taken is kept in
+  the state directory (`legend.yaml`), where the welcome's steps read it
+  (`legend_value` in `bin/lib.sh`).
 - `services.yaml`: the services the AI agent can work with as MCP servers, presets off
   until `patina ai connect <name>` turns one on: per service a line for the list, how
   it signs in (`browser`, the agent's own OAuth sign-in, or `token`, asked for on a

@@ -11,6 +11,7 @@ packages:
   - thunderbird
   - keepassxc
   - kdialog      # the welcome's file dialog for a KeePassXC database (bin/patina-welcome)
+  - network-manager-openvpn  # a legend's OpenVPN file (bin/patina-legend)
   - kwrite       # the editor patina ai prompt opens your instructions in, in a desktop session
   - firefox-esr  # the browser; its policies: defaults/system/firefox/
   - okular       # PDF and documents
