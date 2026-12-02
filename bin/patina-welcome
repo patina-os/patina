@@ -156,7 +156,7 @@ setup_step() {
     host="${host%%$'\n'*}"   # the first account
     host="${host#*://}"
     host="${host%%/*}"
-    lines=("$(printf '%-10s %s' work "Use your workplace's setup file · $([[ -n "$legend" ]] && echo "now $legend's" || echo "fills in the steps below")")")
+    lines=("$(printf '%-10s %s' work "Use your workplace's setup file · $([[ -n "$legend" ]] && echo "now $legend" || echo "fills in the steps below")")")
     if [[ "$ai" == none ]]; then
       lines+=("$(printf '%-10s %s' ai "Set up the AI agent")")
     elif [[ "$ai" == cloud ]] && ! ai_logged_in "$agent" "$(cat "$PATINA_STATE/ai-provider" 2> /dev/null || true)"; then
@@ -175,7 +175,7 @@ setup_step() {
     name="$(git config --global user.name 2> /dev/null || true)"
     lines+=("$(printf '%-10s %s' git "Set up git and an SSH key · $([[ -n "$name" ]] && echo "now $name" || echo "for your code")")")
     echo
-    choice="$(pick --back "← Back to the welcome" "Basic onboarding${legend:+ · with the legend of $legend}" "${lines[@]}")" || return 0
+    choice="$(pick --back "← Back to the welcome" "Basic onboarding${legend:+ · set up for $legend}" "${lines[@]}")" || return 0
     echo
     case "${choice%% *}" in
       ai) ai_step ;;
@@ -193,15 +193,26 @@ setup_step() {
 # typed where there is none, then patina legend, which checks it, shows what it holds
 # and asks. It comes back to this menu, so it opens no onboarding of its own.
 legend_step() {
-  local file
+  local file="" from="$HOME" eg
+  # shellcheck disable=SC2088 # the hint shows a ~ as the user may type it; it is expanded below
+  eg='~/Downloads/acme.yaml'
   say "your workplace's setup file is a .yaml your team gave you, with its cloud, mail, VPN and apps"
   if command -v kdialog > /dev/null && [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
-    file="$(kdialog --title "Your workplace's setup file" --getopenfilename "$HOME" \
-      "*.yaml *.yml|Setup files (*.yaml)" 2> /dev/null)" || return 0
+    [[ ! -d "$HOME/Downloads" ]] || from="$HOME/Downloads"
+    file="$(kdialog --title "Your workplace's setup file" --getopenfilename "$from" \
+      "Setup files (*.yaml *.yml)" 2> /dev/null)" || return 0
+    [[ -n "$file" ]] || return 0
   else
-    file="$(gum input --header "The file's path · Ctrl+C: Back" --placeholder "$HOME/Downloads/acme.yaml")" || return 0
+    # A path that names no file is asked again, as typed; ~ is the home directory.
+    while true; do
+      file="$(gum input --header "The file's path · Ctrl+C: Back" --placeholder "$eg" \
+        --value "$file")" || return 0
+      [[ -n "$file" ]] || return 0
+      [[ ! -f "${file/#\~/$HOME}" ]] || break
+      warn "no file at $file; check the path and try again, or Ctrl+C: Back"
+    done
+    file="${file/#\~/$HOME}"
   fi
-  [[ -n "$file" ]] || return 0
   PATINA_LEGEND_SETUP=0 "$PATINA_PATH/bin/patina-legend" "$file" || true
 }
 
@@ -563,12 +574,14 @@ mail_step() {
 # to ~/.config/git/config unless the user has a ~/.gitconfig.
 git_step() {
   local name email page key="$HOME/.ssh/id_ed25519"
+  local -a hint=()
   [[ -f "$HOME/.gitconfig" ]] || { mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/git" && touch "${XDG_CONFIG_HOME:-$HOME/.config}/git/config"; }
   name="$(gum input --header "Your name, as your commits show it · Ctrl+C: Back" \
     --value "$(git config --global user.name 2> /dev/null || getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)")" || return 0
+  # A workplace's domain, where a legend names it, as the field's hint.
   email="$(legend_value .mail.domain)"
-  email="$(gum input --header "Your e-mail address, as your commits show it · Ctrl+C: Back" \
-    --placeholder "${email:+you@$email}" \
+  [[ -z "$email" ]] || hint=(--placeholder "you@$email")
+  email="$(gum input --header "Your e-mail address, as your commits show it · Ctrl+C: Back" "${hint[@]}" \
     --value "$(git config --global user.email 2> /dev/null || thunderbird_pref mail.identity.id1.useremail)")" || return 0
   [[ -n "$name" && -n "$email" ]] || { warn "git needs both; nothing changed"; return 0; }
   git config --global user.name "$name"

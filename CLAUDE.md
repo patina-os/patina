@@ -315,7 +315,7 @@ packs. Audience: developers and privacy-minded users in the EU.
   the maintainer's: nothing between a wiki page and fleet management did this for a
   Linux desktop). It is inside patina, as data and a thin command, since its steps are
   the welcome's. A legend holds no command, password or key and never turns on an AI
-  agent, which stays the user's choice; every step still asks; and it is a local file,
+  agent, which stays the user's choice (no AI bundle, and not the agent tools either); every step still asks; and it is a local file,
   never an address patina fetches. A team's own legends live outside patina. The
   welcome's onboarding offers it first, as "Use your workplace's setup file": legend is
   the format's name, not a word a new user knows.

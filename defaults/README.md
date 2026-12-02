@@ -49,10 +49,12 @@ repository, under `~/.config/patina/`, so `git pull` never clobbers them.
   before Thunderbird asks for the address and shown where git asks for the e-mail;
   `git.keys_page`, where a new SSH key is pasted; `vpn`, files beside the legend
   (`type: wireguard` with a `.conf`, `openvpn` with an `.ovpn`), each person's own,
-  imported into NetworkManager and left off; `bundles`, patina's bundles the work
-  needs, never an AI agent's; `services`, presets of `services.yaml` to connect.
+  imported into NetworkManager as the user's own connection and left off (a user outside
+  the sudo and netdev groups is asked for an administrator's password); `bundles`,
+  patina's bundles the work needs, each asked for, never an AI bundle or the agent
+  tools; lists hold up to 20 entries and a legend 16 KB; `services`, presets of `services.yaml` to connect.
   A legend is values for steps patina has: `patina legend` refuses a key it does not
-  know and a value not in the shape its step takes, before it shows or changes
+  know, in every block, and a value not in the shape its step takes, before it shows or changes
   anything, and a legend holds no command, password or key. The one taken is kept in
   the state directory (`legend.yaml`), where the welcome's steps read it
   (`legend_value` in `bin/lib.sh`).

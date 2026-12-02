@@ -183,7 +183,7 @@ again" brings it back; KDE's own Welcome Center stays off.
 
 A workplace can hand a new colleague its legend, one file with what the steps above
 ask: the onboarding's first line, "Use your workplace's setup file", or
-`patina legend acme.yaml`, checks it, shows what it holds and, after a yes, installs
+`patina legend acme.yaml`, checks it, shows what it holds and, after a yes, asks for each of
 the bundles it names, imports its VPN files (WireGuard or OpenVPN, beside the legend,
 each person's own) into NetworkManager, connects the agent's services and opens the
 onboarding with the Nextcloud's address, the mail domain and the page for the SSH key
