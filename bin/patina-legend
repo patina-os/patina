@@ -1,0 +1,316 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# A workplace's legend, one file a team shares: checks it, shows it, then walks through the steps patina has with its values.
+set -euo pipefail
+
+# shellcheck source=bin/lib.sh
+source "$PATINA_PATH/bin/lib.sh"
+
+usage() {
+  cat << EOU
+usage: patina legend [<file> | --check <file> | --forget]
+
+  (none)          the legend taken on this machine and what of it is still open
+  <file>          take a legend, a workplace's setup file: check it, show what it
+                  holds and, after a yes, ask for each of its bundles, VPNs and
+                  services, then open the onboarding with its cloud, mail and git
+                  values filled in. A second run does only what is still open
+  --check <file>  check a legend and show what it holds; changes nothing
+  --forget        forget the legend taken here; nothing it set up is removed
+
+A legend is data: it names a Nextcloud, a mail domain, where an SSH key goes, VPN
+files beside it, bundles and the AI agent's services. It holds no command, password
+or key, and it is a file you were given, never an address patina fetches: read it
+before you take it. One to copy:
+  $PATINA_PATH/defaults/legend/_template.yaml
+EOU
+}
+
+# The legend taken on this machine: a copy, so the steps find it after the file moved.
+record="$PATINA_STATE/legend.yaml"
+services="$PATINA_PATH/defaults/services.yaml"
+
+# What a refusal may print of a legend's own text: its first 40 characters, anything
+# but plain ASCII as "?", so no file sends an escape sequence to the terminal.
+plain() {
+  local LC_ALL=C text="${1:0:40}"
+  printf '%s' "${text//[^ -~]/?}"
+}
+
+# A legend's VPN entries, one per line: <type> <file>.
+vpns() { yq eval '.vpn // [] | .[] | .type + " " + .file' "$1"; }
+
+# Whether the agent has a service: opencode's or Hermes' own file names it.
+service_on() {
+  local opencode="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json"
+  local hermes="${HERMES_HOME:-$HOME/.hermes}/config.yaml"
+  { [[ -f "$opencode" ]] && NAME="$1" yq eval -e '.mcp[strenv(NAME)]' "$opencode" > /dev/null 2>&1; } ||
+    { [[ -f "$hermes" ]] && NAME="$1" yq eval -e '.mcp_servers[strenv(NAME)]' "$hermes" > /dev/null 2>&1; }
+}
+
+# What NetworkManager has under a VPN's name: imported, taken (a connection of that
+# name that is something else), or nothing. vpn_state <name> <type>
+vpn_state() {
+  local kind
+  command -v nmcli > /dev/null || return 0
+  kind="$(nmcli -g NAME,TYPE connection show 2> /dev/null | awk -F: -v n="$1" '$1 == n { print $2; exit }')"
+  [[ -n "$kind" ]] || return 0
+  # NetworkManager's own names: wireguard, and vpn for a plugin's, OpenVPN's among them.
+  if [[ "$kind" == wireguard && "$2" == wireguard ]] || [[ "$kind" == vpn && "$2" == openvpn ]]; then
+    echo imported
+  else
+    echo taken
+  fi
+}
+
+# Whether a bundle is here whole: recorded, and each of its items installed, so one
+# whose install was cut short stays open.
+bundle_here() {
+  local item
+  recorded_bundles | grep -qxF "$1" || return 1
+  BACKEND="${BACKEND:-$(backend_file)}"
+  while IFS= read -r item; do
+    [[ -z "$item" ]] || package_installed "$item" || return 1
+  done < <(bundle_items packages "$1")
+  while IFS= read -r item; do
+    [[ -z "$item" ]] || flatpak_installed "$item" || return 1
+  done < <(bundle_items flatpaks "$1")
+  while IFS= read -r item; do
+    [[ -z "$item" ]] || upstream_installed "$item" || return 1
+  done < <(bundle_items upstream "$1")
+}
+
+# Every value of a legend, before anything is shown or changed: only the keys the
+# format has, at every level, each value in the shape its step takes, so nothing of a
+# legend reaches a terminal or a command as anything but a name, an address or a file
+# beside it. yq's own complaints stay off the screen: the refusal says what is wrong.
+check() {
+  local file="$1" key value type vpn block allowed
+  local -a keys
+  [[ -f "$file" ]] || die "legend: no file '$(plain "$file")'"
+  # A legend is a page of values: a larger file is something else, or meant to stall.
+  [[ "$(wc -c < "$file")" -le 16384 ]] || die "legend: the file is larger than a legend is (16 KB)"
+  [[ "$(yq eval-all '[.] | length' "$file" 2> /dev/null)" == 1 ]] ||
+    die "legend: the file is no legend: one YAML document with legend: 1"
+  yq eval -e 'tag == "!!map"' "$file" > /dev/null 2>&1 || die "legend: the file is no legend (YAML with legend: 1)"
+  [[ "$(yq eval '.legend' "$file" 2> /dev/null)" == 1 ]] ||
+    die "legend: the file is not of format 1 (legend: 1); patina update may bring a newer one"
+  mapfile -t keys < <(yq eval 'keys | .[]' "$file" 2> /dev/null)
+  for key in "${keys[@]}"; do
+    case "$key" in
+      legend | name | cloud | mail | git | vpn | bundles | services) ;;
+      *) die "legend: a legend has no '$(plain "$key")' (defaults/README.md names its keys)" ;;
+    esac
+  done
+  # Each block is a map with its own keys only: a password beside the address is refused.
+  for block in cloud:nextcloud mail:domain git:keys_page; do
+    allowed="${block#*:}"
+    block="${block%%:*}"
+    yq eval -e "(.$block // {}) | tag == \"!!map\"" "$file" > /dev/null 2>&1 || die "legend: $block is not a block of values"
+    mapfile -t keys < <(yq eval "(.$block // {}) | keys | .[]" "$file" 2> /dev/null)
+    for key in "${keys[@]}"; do
+      [[ "$key" == "$allowed" ]] || die "legend: $block has no '$(plain "$key")', only $allowed"
+    done
+  done
+  # Strings only where a string is read: a list or a map would print as YAML.
+  for key in .name .cloud.nextcloud .mail.domain .git.keys_page; do
+    yq eval -e "($key // \"\") | tag == \"!!str\"" "$file" > /dev/null 2>&1 || die "legend: ${key#.} is not a text"
+  done
+  # Short lists of plain names, each once: an entry is one line, never two.
+  for key in .vpn .bundles .services; do
+    yq eval -e "($key // []) | (tag == \"!!seq\" and length <= 20 and ((unique | length) == length))" "$file" > /dev/null 2>&1 ||
+      die "legend: ${key#.} is not a list of up to 20 entries, each once"
+  done
+  for key in .bundles .services; do
+    yq eval -e "($key // []) | all_c(tag == \"!!str\" and test(\"^[a-z][a-z0-9-]*\$\") and (test(\"\n\") | not))" "$file" > /dev/null 2>&1 ||
+      die "legend: every entry of ${key#.} is a name in small letters, digits and -"
+  done
+  value="$(yq eval '.name // ""' "$file")"
+  [[ "$value" =~ ^[[:alnum:]][[:alnum:]\ ._\&+-]{0,39}$ ]] ||
+    die "legend: name is the workplace's, up to 40 letters, digits, spaces and . _ & + -"
+  # The address as it is written, which is what is shown, kept and filled in.
+  value="$(yq eval '.cloud.nextcloud // ""' "$file")"
+  [[ -z "$value" || "$value" =~ ^(https://)?[a-z0-9.-]+\.[a-z]{2,}(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$ ]] ||
+    die "legend: cloud.nextcloud '$(plain "$value")' is no https address"
+  value="$(yq eval '.mail.domain // ""' "$file")"
+  [[ -z "$value" || "$value" =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] || die "legend: mail.domain '$(plain "$value")' is no domain"
+  value="$(yq eval '.git.keys_page // ""' "$file")"
+  [[ -z "$value" || "$value" =~ ^https://[a-z0-9.-]+\.[a-z]{2,}(:[0-9]+)?(/[A-Za-z0-9._/~-]*)?$ ]] ||
+    die "legend: git.keys_page '$(plain "$value")' is no https address"
+  # A VPN's file is a name beside the legend, never a path; its name is the connection's,
+  # and WireGuard's interface, 15 characters at most.
+  yq eval -e '(.vpn // []) | all_c(tag == "!!map" and (keys | sort | join(",")) == "file,type" and (.type | tag) == "!!str" and (.file | tag) == "!!str")' \
+    "$file" > /dev/null 2>&1 || die "legend: every vpn entry has a type and a file, and nothing else"
+  while read -r type vpn; do
+    [[ -n "$type" ]] || continue
+    case "$type" in
+      wireguard) [[ "$vpn" =~ ^[A-Za-z0-9_-]{1,15}\.conf$ ]] ||
+        die "legend: a wireguard file is <name>.conf beside the legend, its name up to 15 letters, digits, _ and -" ;;
+      openvpn) [[ "$vpn" =~ ^[A-Za-z0-9_-]{1,40}\.ovpn$ ]] ||
+        die "legend: an openvpn file is <name>.ovpn beside the legend, its name letters, digits, _ and -" ;;
+      *) die "legend: a vpn's type is wireguard or openvpn, not '$(plain "$type")'" ;;
+    esac
+  done < <(vpns "$file")
+  # The agent is the user's own choice (patina ai on), never a workplace's: no AI
+  # bundle, and not the agent tools, which bring agents and their sudo rule.
+  while IFS= read -r value; do
+    [[ -n "$value" ]] || continue
+    [[ -f "$PATINA_PATH/manifest/bundles/$value.yaml" ]] || die "legend: no bundle '$value'; patina install --list shows them"
+    ! yq eval -e '.ai or .name == "agents"' "$PATINA_PATH/manifest/bundles/$value.yaml" > /dev/null 2>&1 ||
+      die "legend: '$value' brings AI agents, which a legend cannot; patina ai on and patina install are yours to run"
+  done < <(yq eval '.bundles // [] | .[]' "$file")
+  while IFS= read -r value; do
+    [[ -n "$value" ]] || continue
+    yq eval -e ".\"$value\"" "$services" > /dev/null 2>&1 || die "legend: no service '$value'; patina ai connect lists them"
+  done < <(yq eval '.services // [] | .[]' "$file")
+}
+
+# What a checked legend holds, a line per step with what of it this machine has:
+# show <file> <its directory, or nothing for the one kept>.
+show() {
+  local file="$1" dir="$2" value type vpn state host
+  say "legend: $(yq eval '.name' "$file")"
+  value="$(yq eval '.cloud.nextcloud // ""' "$file")"
+  if [[ -n "$value" ]]; then
+    host="$(nextcloud_values url)"
+    [[ "${host%%$'\n'*}" == "$(nextcloud_address "$value")" ]] && state=connected || state=open
+    printf '  %-9s %-34s %s\n' cloud "Nextcloud at ${value#https://}" "$state"
+  fi
+  value="$(yq eval '.mail.domain // ""' "$file")"
+  [[ -z "$value" ]] || printf '  %-9s %-34s %s\n' mail "addresses at @$value" "in the onboarding"
+  value="$(yq eval '.git.keys_page // ""' "$file")"
+  [[ -z "$value" ]] || printf '  %-9s %-34s %s\n' git "SSH keys go to $(cut -d/ -f3 <<< "$value")" "in the onboarding"
+  while read -r type vpn; do
+    [[ -n "$type" ]] || continue
+    state="$(vpn_state "${vpn%.*}" "$type")"
+    case "$state" in
+      imported) ;;
+      taken) state="open · the name is taken" ;;
+      *) [[ -z "$dir" || -f "$dir/$vpn" ]] && state=open || state="open · file missing" ;;
+    esac
+    printf '  %-9s %-34s %s\n' vpn "$vpn ($type)" "$state"
+  done < <(vpns "$file")
+  while IFS= read -r value; do
+    [[ -n "$value" ]] || continue
+    bundle_here "$value" && state=installed || state=open
+    printf '  %-9s %-34s %s\n' bundle "$(yq eval '.title // .name' "$PATINA_PATH/manifest/bundles/$value.yaml")" "$state"
+  done < <(yq eval '.bundles // [] | .[]' "$file")
+  while IFS= read -r value; do
+    [[ -n "$value" ]] || continue
+    service_on "$value" && state=connected || state=open
+    printf '  %-9s %-34s %s\n' service "$value" "$state"
+  done < <(yq eval '.services // [] | .[]' "$file")
+}
+
+# Take a legend: the steps that change something here, each with a question of its
+# own, then the onboarding, whose cloud, mail and git steps read the record
+# (legend_value). The lists are read before the steps run, so each step has the
+# terminal: patina ai connect asks on it.
+take() {
+  local file="$1" dir value type vpn name again
+  local -a bundles list missing=()
+  check "$file"
+  # Beside the legend as the user sees it, also where it is a link.
+  dir="$(cd "$(dirname "$file")" && pwd)"
+  again="patina legend $file"
+  show "$file" "$dir"
+  [[ -t 0 && -t 1 ]] || die "legend: taking a legend asks on a terminal; --check only shows it"
+  command -v gum > /dev/null || die "legend: the questions need gum (the base bundle): run patina install first"
+  echo
+  pick "Use this setup file? Each install, VPN and service asks first" \
+    "Use the setup file of $(yq eval '.name' "$file")" > /dev/null || { say "legend: nothing changed"; return 0; }
+  # Ctrl+C from here on leaves the step it is pressed in, as in the welcome, not the legend.
+  trap 'echo' INT
+  mkdir -p "$PATINA_STATE"
+  cmp -s "$file" "$record" || (umask 077 && cp "$file" "$record")
+
+  mapfile -t bundles < <(yq eval '.bundles // [] | .[]' "$file")
+  for value in "${bundles[@]}"; do
+    [[ -z "$value" ]] || bundle_here "$value" || missing+=("$value")
+  done
+  for value in "${missing[@]}"; do
+    pick "$(yq eval '.name' "$file") works with $(yq eval '(.title // .name) + ": " + .description' "$PATINA_PATH/manifest/bundles/$value.yaml")" \
+      "Install $(yq eval '.title // .name' "$PATINA_PATH/manifest/bundles/$value.yaml") now" > /dev/null || continue
+    "$PATINA_PATH/bin/patina-install" --bundles "$value" ||
+      warn "legend: not all of it was installed; patina install --bundles $value tries again"
+  done
+
+  # NetworkManager takes a VPN from a local user of the sudo or netdev group without a
+  # password, and asks anyone else for an administrator's. An import turns a WireGuard
+  # connection on and sets it to start by itself; a legend leaves it off, and the
+  # connection the user's own, which no other account on the machine sees.
+  mapfile -t list < <(vpns "$file")
+  for value in "${list[@]}"; do
+    read -r type vpn <<< "$value"
+    [[ -n "$type" ]] || continue
+    name="${vpn%.*}"
+    case "$(vpn_state "$name" "$type")" in
+      imported) continue ;;
+      taken)
+        warn "legend: a network connection named $name exists already and is no ${type^} VPN; rename it in the network settings, then run $again"
+        continue
+        ;;
+    esac
+    if [[ ! -f "$dir/$vpn" ]]; then
+      warn "legend: no $vpn beside the legend; it is yours alone, ask who gave you the legend, then run $again"
+      continue
+    fi
+    command -v nmcli > /dev/null || { warn "legend: no NetworkManager here, $vpn is not imported"; continue; }
+    [[ "$type" != openvpn || -e /usr/lib/NetworkManager/VPN/nm-openvpn-service.name ]] ||
+      { warn "legend: OpenVPN needs the desktop bundle (patina install --bundles desktop); $vpn is not imported"; continue; }
+    pick "Import the VPN $name into NetworkManager? It stays off until you turn it on" \
+      "Import $vpn" > /dev/null || continue
+    if nmcli connection import type "$type" file "$dir/$vpn" > /dev/null; then
+      nmcli connection modify "$name" connection.autoconnect no connection.permissions "user:$(id -un)" || true
+      nmcli connection down "$name" > /dev/null 2>&1 || true
+      say "legend: the VPN $name is imported; the network icon in the bar turns it on"
+    else
+      warn "legend: NetworkManager did not take $vpn; if it said \"Insufficient privileges\", an administrator of this machine has to import it"
+    fi
+  done
+
+  mapfile -t list < <(yq eval '.services // [] | .[]' "$file")
+  for value in "${list[@]}"; do
+    [[ -n "$value" ]] || continue
+    service_on "$value" && continue
+    if [[ "$(current_ai)" == none ]]; then
+      warn "legend: $value is a service of the AI agent, which is off; after patina ai on, run $again"
+      continue
+    fi
+    "$PATINA_PATH/bin/patina-ai" connect "$value" || warn "legend: $value is not connected; patina ai connect $value tries again"
+  done
+
+  # From the welcome's onboarding (PATINA_LEGEND_SETUP=0), which is open already.
+  if [[ "${PATINA_LEGEND_SETUP:-1}" != 0 ]] && yq eval -e '.cloud or .mail or .git' "$file" > /dev/null 2>&1; then
+    say "legend: the onboarding next, with the values of $(yq eval '.name' "$file") filled in"
+    exec "$PATINA_PATH/bin/patina-welcome" --setup
+  fi
+}
+
+need_yq
+case "${1:-}" in
+  "")
+    if [[ -f "$record" ]]; then
+      show "$record" ""
+      say "legend: patina legend <file> does what is open; patina legend --forget forgets it"
+    else
+      say "legend: none taken on this machine"
+      usage
+    fi
+    ;;
+  -h | --help) usage ;;
+  --check)
+    [[ -n "${2:-}" ]] || die "legend: --check needs a file"
+    check "$2"
+    show "$2" "$(cd "$(dirname "$2")" && pwd)"
+    ;;
+  --forget)
+    rm -f "$record"
+    say "legend: forgotten; what it set up stays"
+    ;;
+  -*)
+    usage >&2
+    exit 1
+    ;;
+  *) take "$1" ;;
+esac

@@ -13,6 +13,80 @@ rate.
 A later round reads this file (`previous` in the workflow's arguments), re-checks the
 findings still open below, and adds a section of its own above the first.
 
+## 2 December 2026: the legend
+
+### What was tested
+
+- **Software:** patina at its draft pull request #145 (`7290056`), `patina legend` and
+  the welcome's "Use your workplace's setup file", installed by Path A with the bundle
+  desktop in a Debian 13 container with Plasma 6.3, gum, kdialog and NetworkManager with
+  its OpenVPN plugin.
+- **How:** not the workflow's full team but one tester and one skeptic for this
+  feature alone, both Claude Opus, with the machines of `machine.sh`. The tester took
+  legends by hand and through the welcome in tmux at 82 columns, with a Plasma session
+  on Xvfb for the file dialog, wrote hostile and broken legends, and imported a
+  WireGuard and an OpenVPN file into a NetworkManager it started as root.
+- **Test setup that is not a user's:** the container has no login session, so a polkit
+  rule stood in for an active local user of the sudo group, who may change
+  NetworkManager's connections without a password.
+- **What could not run:** whether an import turns a WireGuard connection on for a
+  moment (the host's kernel makes no WireGuard device); polkit on a real Plasma seat;
+  Head start's install to its end; a service's connect past its sign-in or token.
+
+### What it found
+
+14 findings: 1 high, 4 medium, 9 low after the skeptic, who confirmed all 14 and
+lowered three.
+
+What held: `--check` changes nothing; a second run does only what is open; a missing or
+broken VPN file is named; an imported VPN is off and does not start by itself, and
+NetworkManager's importers drop a file's `PostUp` and `up` lines; every unknown
+top-level key, command, IP or http address, path, AI bundle, non-YAML file, directory
+and alias bomb was refused in one line before anything was shown, and no value ran as a
+command; the welcome's line is first and fits, typing narrows to it, the file dialog
+opens with its filter and comes back to the same menu; the cloud, mail and git steps
+show the legend's values.
+
+The main ones:
+- **L2 (high)** The services never connected: `patina ai connect` ran inside a loop
+  that read from a pipe, so it saw no terminal and told the user to run it on one.
+- **L1** A Nextcloud address was checked only after its page's path was cut, and shown
+  as written, so text after `/login` reached the terminal with its escape sequences
+  (the screen cleared, the window's title set, a clipboard write sent); refusals
+  printed a legend's own text raw as well.
+- **L3** The bundles installed right after the one yes, without a question of their
+  own and without their size.
+- **L6** A VPN went in as a connection of the whole machine, which needs an
+  administrator's rights; a user without them got "Insufficient privileges" and no
+  hint.
+- **L7** A bundle whose install was cut short counted as installed.
+
+### What was changed
+
+| Finding | Change | State |
+|---|---|---|
+| L1 | The address is checked as written; a refusal prints a legend's text as plain ASCII, 40 characters at most | fixed |
+| L2 | The lists are read before the steps run, so each step has the terminal; Ctrl+C leaves the step, not the legend | fixed, seen: Linear's sign-in opened |
+| L3 | Each bundle asks, with its description and size | fixed |
+| L4 | Every block's keys are checked, read without word splitting; the kept copy is the user's alone | fixed |
+| L5 | A connection of that name that is something else is said, not counted as imported | fixed |
+| L6 | The imported connection is made the user's own; "Insufficient privileges" says an administrator has to import it | partly: the import itself still needs the sudo or netdev group, or an administrator's password |
+| L7 | A bundle is installed when each of its items is | fixed |
+| L8 | A typed path's `~` is the home directory; a path that names no file is asked again | fixed |
+| L9, L10 | A legend is 16 KB and 20 entries a list at most, each once and one line; VPN files are looked for beside the legend as given; one document | fixed |
+| L11 | The welcome says "set up for <workplace>", and the questions "setup file" | fixed |
+| L12 | The help fits 80 columns and names the template's full path; the file dialog opens in Downloads | partly: the table still wraps under about 70 columns |
+| L13 | The agent tools bundle is refused like an AI bundle | fixed (a decision taken with the fix; the maintainer may reverse it) |
+| L14 | The git step's hint is passed only with a legend | fixed |
+
+### Still open
+
+- A real Plasma seat: the import's polkit path, and whether a WireGuard connection is
+  up between its import and the legend turning it off.
+- `patina ai connect` says a service "is on" after its sign-in was cancelled (seen with
+  Linear, also without a legend), and opencode's sign-in stopped answering Ctrl+C after
+  some minutes.
+
 ## 30 November 2026
 
 ### What was tested

@@ -309,6 +309,16 @@ packs. Audience: developers and privacy-minded users in the EU.
   the model's device tree (Secure Boot off, since GRUB loads none while it is on); and
   its installer writes the device's system files and the tree's name to the disk,
   because the first boot, where Path A would write them, cannot happen without them.
+- The legend: a workplace's values for the steps patina has (its Nextcloud, mail
+  domain, where an SSH key goes, VPN files, bundles, the agent's services), in one YAML
+  file a team shares and `patina legend <file>` takes (December 2026, a decision of
+  the maintainer's: nothing between a wiki page and fleet management did this for a
+  Linux desktop). It is inside patina, as data and a thin command, since its steps are
+  the welcome's. A legend holds no command, password or key and never turns on an AI
+  agent, which stays the user's choice (no AI bundle, and not the agent tools either); every step still asks; and it is a local file,
+  never an address patina fetches. A team's own legends live outside patina. The
+  welcome's onboarding offers it first, as "Use your workplace's setup file": legend is
+  the format's name, not a word a new user knows.
 - Try patina for Windows: TryPatina.exe (`patina-os/win-emulator`, Go, GPL-3.0-or-later)
   sets up stock QEMU from winget on the Windows Hypervisor Platform, asks in a setup
   window what the installer asks (the account; the language, keyboard and time zone,
@@ -387,7 +397,7 @@ packs. Audience: developers and privacy-minded users in the EU.
 | `bin/` | the `patina` entry point; `bin/patina-<cmd>` per subcommand, thin bash; `lib.sh` holds the few functions they share, among them the theme loader and template filler the renderers and the image build use |
 | `branding/` | the marks as data: `logo.txt` (the mark) and `wordmark.txt` (the name in block letters) are what scripts print, `wordmark.svg` (the mark typeset beside patina), `icon.svg` and `icon-small.svg` what screens show; `export/` the block-letter name as outlined SVG, and every mark as PNG and JPG up to 2048 px, shown in its README |
 | `themes/` | theme packs as data; `_template/` is the skeleton |
-| `defaults/` | desktop-agnostic keybindings and curated settings; `apps.yaml` the settings merged into apps' own files; `services.yaml` the services the AI agent can connect to (MCP presets); `agent.md` the AI agent's standing instruction; `system/` the system tuning files and Firefox's policies; `boot/` the boot splash, Plymouth's two-step theme as templates the mark is drawn into, and `grub/` the boot menu's GRUB theme |
+| `defaults/` | desktop-agnostic keybindings and curated settings; `apps.yaml` the settings merged into apps' own files; `services.yaml` the services the AI agent can connect to (MCP presets); `legend/` the format of a workplace's legend, as a template (`patina legend`); `agent.md` the AI agent's standing instruction; `system/` the system tuning files and Firefox's policies; `boot/` the boot splash, Plymouth's two-step theme as templates the mark is drawn into, and `grub/` the boot menu's GRUB theme |
 | `desktops/` | per-desktop renderers (templates, an `actions.yaml` for the keybindings, Plasma's `icons.yaml` for the folder colours of an icon theme, one `apply.sh`) and the headless session the desktop workflow screenshots (`screenshot.sh`); Plasma's `askpass.sh`, the AI agent's sudo password dialog; `plasma/` first; `terminal/` renders the terminal and its tools for every desktop |
 | `manifest/` | bundles, backends, upstream recipes: everything that gets installed |
 | `migrations/` | timestamped, idempotent update steps |

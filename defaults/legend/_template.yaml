@@ -1,0 +1,25 @@
+# A legend: what a workplace's map means, in one file a team shares and
+# `patina legend <file>` reads. Copy this file, fill it in and hand it to a new
+# colleague. It holds values for the steps patina has, never a command, a password or a
+# key: every step still asks, and what is personal (your address, your password, your
+# VPN key) is typed or kept by the person. Every block but `legend` and `name` may be
+# left out. defaults/README.md describes each key.
+legend: 1               # the format's version
+name: Example           # the workplace, as the steps name it
+cloud:
+  nextcloud: cloud.example.eu   # filled in where the cloud step asks for the address
+mail:
+  domain: example.eu    # named before Thunderbird asks for the address
+git:
+  # where a new SSH key is pasted, shown with the key
+  keys_page: https://git.example.eu/-/user_settings/ssh_keys
+vpn:
+  # A file beside the legend, each person's own (it holds their key), imported into
+  # NetworkManager: wireguard (.conf) or openvpn (.ovpn). One that is missing is said.
+  - file: example.conf
+    type: wireguard
+bundles:                # patina's bundles the work needs; never an AI agent
+  - headstart
+services:               # the agent's services to connect (defaults/services.yaml)
+  - linear
+  - github

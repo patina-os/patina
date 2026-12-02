@@ -286,6 +286,13 @@ nextcloud_address() {
   echo "${url%/}"
 }
 
+# A value of the legend taken on this machine (patina legend, which checked every value
+# before it kept the file), nothing without one: legend_value <yq path>
+legend_value() {
+  [[ -f "$PATINA_STATE/legend.yaml" ]] || return 0
+  yq eval "$1 // \"\"" "$PATINA_STATE/legend.yaml"
+}
+
 # The database KeePassXC opened last, from its own record, also when that file is gone;
 # nothing before the first.
 keepassxc_database() {

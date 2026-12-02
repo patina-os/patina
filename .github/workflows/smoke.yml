@@ -358,6 +358,20 @@ jobs:
           # rendered before the checkout was a template variable kept the placeholder,
           # and the welcome started nothing.
           bin/patina welcome --help
+          # A legend is checked whole before anything changes: the template passes,
+          # and one that names a command or an AI agent is refused.
+          bin/patina legend --check defaults/legend/_template.yaml
+          printf 'legend: 1\nname: A\nrun: id\n' > bad-legend.yaml
+          if bin/patina legend --check bad-legend.yaml; then exit 1; fi
+          printf 'legend: 1\nname: A\nbundles: [ai-cloud]\n' > bad-legend.yaml
+          if bin/patina legend --check bad-legend.yaml; then exit 1; fi
+          printf 'legend: 1\nname: A\nbundles: [agents]\n' > bad-legend.yaml
+          if bin/patina legend --check bad-legend.yaml; then exit 1; fi
+          printf 'legend: 1\nname: A\ncloud: {nextcloud: a.eu, password: x}\n' > bad-legend.yaml
+          if bin/patina legend --check bad-legend.yaml; then exit 1; fi
+          printf 'legend: 1\nname: A\ncloud: {nextcloud: "a.eu/login\\e[2J"}\n' > bad-legend.yaml
+          if bin/patina legend --check bad-legend.yaml; then exit 1; fi
+          rm bad-legend.yaml
           grep -qxF "Exec=\"$PWD/bin/patina\" welcome --window" \
             "$data/applications/patina-welcome.desktop"
           grep -qxF "Exec=\"$PWD/bin/patina\" welcome --login" \

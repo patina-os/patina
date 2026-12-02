@@ -8,7 +8,7 @@ source "$PATINA_PATH/bin/lib.sh"
 
 usage() {
   cat << EOU
-usage: patina welcome [--window | --login]
+usage: patina welcome [--window | --login | --setup]
 
   (none)    the welcome on this terminal: the basic onboarding (the AI agent, its
             provider's login, its services; your cloud data, Nextcloud; your password
@@ -20,6 +20,8 @@ usage: patina welcome [--window | --login]
             "Welcome to patina". When it ends, a shell takes its place
   --login   the same at a login, unless its "Don't open at login" was picked (the
             session's autostart entry)
+  --setup   the basic onboarding alone, as patina legend opens it with a workplace's
+            values filled in
 EOU
 }
 
@@ -142,16 +144,19 @@ steps() {
 # names what it connects, and "now …" once it is; with one provider of its kind there
 # is no list to pick it from yet, and a second one adds that list to its step.
 setup_step() {
-  local ai agent host db mail name choice
+  local ai agent host db mail name choice legend
   local -a lines
   while true; do
+    # A workplace's legend (patina legend) first, in plain words, since it fills in the
+    # steps below; once one is taken it is named.
+    legend="$(legend_value .name)"
     ai="$(cat "$PATINA_STATE/ai" 2> /dev/null || echo none)"
     agent="$(cat "$PATINA_STATE/ai-agent" 2> /dev/null || echo opencode)"
     host="$(nextcloud_values url)"
     host="${host%%$'\n'*}"   # the first account
     host="${host#*://}"
     host="${host%%/*}"
-    lines=()
+    lines=("$(printf '%-10s %s' work "Use your workplace's setup file · $([[ -n "$legend" ]] && echo "now $legend" || echo "fills in the steps below")")")
     if [[ "$ai" == none ]]; then
       lines+=("$(printf '%-10s %s' ai "Set up the AI agent")")
     elif [[ "$ai" == cloud ]] && ! ai_logged_in "$agent" "$(cat "$PATINA_STATE/ai-provider" 2> /dev/null || true)"; then
@@ -170,7 +175,7 @@ setup_step() {
     name="$(git config --global user.name 2> /dev/null || true)"
     lines+=("$(printf '%-10s %s' git "Set up git and an SSH key · $([[ -n "$name" ]] && echo "now $name" || echo "for your code")")")
     echo
-    choice="$(pick --back "← Back to the welcome" "Basic onboarding" "${lines[@]}")" || return 0
+    choice="$(pick --back "← Back to the welcome" "Basic onboarding${legend:+ · set up for $legend}" "${lines[@]}")" || return 0
     echo
     case "${choice%% *}" in
       ai) ai_step ;;
@@ -178,9 +183,37 @@ setup_step() {
       passwords) passwords_step ;;
       mail) mail_step ;;
       git) git_step ;;
+      work) legend_step ;;
       *) return 0 ;;
     esac
   done
+}
+
+# A workplace's setup file, its legend: picked with Plasma's file dialog, or its path
+# typed where there is none, then patina legend, which checks it, shows what it holds
+# and asks. It comes back to this menu, so it opens no onboarding of its own.
+legend_step() {
+  local file="" from="$HOME" eg
+  # shellcheck disable=SC2088 # the hint shows a ~ as the user may type it; it is expanded below
+  eg='~/Downloads/acme.yaml'
+  say "your workplace's setup file is a .yaml your team gave you, with its cloud, mail, VPN and apps"
+  if command -v kdialog > /dev/null && [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+    [[ ! -d "$HOME/Downloads" ]] || from="$HOME/Downloads"
+    file="$(kdialog --title "Your workplace's setup file" --getopenfilename "$from" \
+      "Setup files (*.yaml *.yml)" 2> /dev/null)" || return 0
+    [[ -n "$file" ]] || return 0
+  else
+    # A path that names no file is asked again, as typed; ~ is the home directory.
+    while true; do
+      file="$(gum input --header "The file's path · Ctrl+C: Back" --placeholder "$eg" \
+        --value "$file")" || return 0
+      [[ -n "$file" ]] || return 0
+      [[ ! -f "${file/#\~/$HOME}" ]] || break
+      warn "no file at $file; check the path and try again, or Ctrl+C: Back"
+    done
+    file="${file/#\~/$HOME}"
+  fi
+  PATINA_LEGEND_SETUP=0 "$PATINA_PATH/bin/patina-legend" "$file" || true
 }
 
 # The AI agent's own menu, back to the onboarding with Back: turn it on or change it,
@@ -325,7 +358,8 @@ client() {
 # typo is one key away; what the browser's address bar shows works too
 # (nextcloud_address).
 nextcloud_step() {
-  local url="" typed=""
+  local url="" typed
+  typed="$(legend_value .cloud.nextcloud)"   # a workplace's, where a legend names it
   client "the Nextcloud client" nextcloud nextcloud-desktop || return 0
   if [[ -z "$(nextcloud_values url)" ]]; then
     while true; do
@@ -476,11 +510,13 @@ thunderbird_pref() {
 # while Thunderbird is closed, since it writes its preferences back as it quits;
 # Thunderbird asks for the Nextcloud password at their first sync.
 mail_step() {
-  local profile host user url choice
+  local profile host user url choice domain
   client Thunderbird thunderbird thunderbird || return 0
   profile="$(thunderbird_profile)"
   if [[ -z "$(thunderbird_pref mail.identity.id1.useremail)" ]]; then
     say "Thunderbird opens and asks for your name, e-mail address and password"
+    domain="$(legend_value .mail.domain)"
+    [[ -z "$domain" ]] || say "your address at $(legend_value .name) ends in @$domain"
     say "it finds the servers of most providers itself; your provider's help pages name them if not"
     setsid -f thunderbird > /dev/null 2>&1
     [[ -n "$profile" ]] || say "once it has your mail, come back here for your Nextcloud's calendar and contacts"
@@ -537,11 +573,15 @@ mail_step() {
 # (ssh-keygen asks), whose public half is shown with where it goes. git's settings go
 # to ~/.config/git/config unless the user has a ~/.gitconfig.
 git_step() {
-  local name email key="$HOME/.ssh/id_ed25519"
+  local name email page key="$HOME/.ssh/id_ed25519"
+  local -a hint=()
   [[ -f "$HOME/.gitconfig" ]] || { mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/git" && touch "${XDG_CONFIG_HOME:-$HOME/.config}/git/config"; }
   name="$(gum input --header "Your name, as your commits show it · Ctrl+C: Back" \
     --value "$(git config --global user.name 2> /dev/null || getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)")" || return 0
-  email="$(gum input --header "Your e-mail address, as your commits show it · Ctrl+C: Back" \
+  # A workplace's domain, where a legend names it, as the field's hint.
+  email="$(legend_value .mail.domain)"
+  [[ -z "$email" ]] || hint=(--placeholder "you@$email")
+  email="$(gum input --header "Your e-mail address, as your commits show it · Ctrl+C: Back" "${hint[@]}" \
     --value "$(git config --global user.email 2> /dev/null || thunderbird_pref mail.identity.id1.useremail)")" || return 0
   [[ -n "$name" && -n "$email" ]] || { warn "git needs both; nothing changed"; return 0; }
   git config --global user.name "$name"
@@ -556,7 +596,8 @@ git_step() {
     chmod 700 "$HOME/.ssh"
     ssh-keygen -q -t ed25519 -C "$email" -f "$key" || { warn "no key made"; return 0; }
   fi
-  say "your public SSH key, to paste into your Git host's SSH keys page (GitHub: github.com/settings/keys):"
+  page="$(legend_value .git.keys_page)"
+  say "your public SSH key, to paste into your Git host's SSH keys page (${page:-GitHub: github.com/settings/keys}):"
   echo
   cat "$key.pub"
   echo
@@ -696,6 +737,14 @@ case "${1:-}" in
     ;;
   --window) window ;;
   --login) login ;;
+  --setup)
+    [[ -t 0 && -t 1 ]] || die "the onboarding asks on a terminal"
+    need_yq
+    command -v gum > /dev/null || die "the onboarding asks with gum (the base bundle): run patina install first"
+    colours
+    trap 'echo' INT
+    setup_step
+    ;;
   -h | --help) usage ;;
   *)
     usage >&2
