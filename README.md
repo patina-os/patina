@@ -154,32 +154,38 @@ git clone https://github.com/patina-os/patina.git ~/.local/share/patina
 ~/.local/share/patina/bin/patina install --all      # every opt-in bundle, agent tools included
 ```
 
-At every login patina's welcome opens, a kitty window split in two with btop beside
-it: the first keys, and what the install left for later. Its basic onboarding (`setup`)
-sets up the AI agent (the agent, its provider's login and the services it can work
-with, through `patina ai`), connects your cloud data, Nextcloud today
-(installing the client first on a machine without the desktop bundle; then the client's
-own wizard, with the address you give filled in: you log in in the browser and choose
-what to sync to `~/Nextcloud`; the address your browser shows works too), connects your
-password manager, KeePassXC today: the database (`.kdbx`) it finds in your Nextcloud, a
-file you pick, or a new one it makes in your Nextcloud folder. KeePassXC then starts at
-every login in the tray and locks itself when idle, and fills your logins in Firefox ESR
-through its KeePassXC-Browser add-on, which Firefox installs; Firefox no longer offers
-to save logins of its own (KeePassXC, too, installed first where it is missing). It
-sets up your mail in Thunderbird, whose own wizard asks for your address, and adds your
-Nextcloud's calendar and contacts to it; and git, with your name and e-mail and an SSH
-key with a passphrase, whose public half it shows for your Git host. `patina doctor`
-says when your Nextcloud does not answer, its client is not running, KeePassXC's
-database is gone or git has no name yet. More
-apps adds the bundles you did not pick and the agent tools, as AI dev tools, through
-`patina install`; "Theme, update and
-check" switches the theme or its dark and light mode, runs `patina update` and
-`patina doctor`. Its header names the patina version running. Ctrl+C, or the "← Back" at
-the end of each list, goes one question back, in the welcome as in the questions of
-`patina ai` and `patina install`; a line under each list's title names the keys (↑↓,
-Enter, Ctrl+C), and typing narrows a list. Its "Don't open at login" keeps it in the start menu
-only ("Welcome to patina", or `patina welcome` in a terminal), and "Open at every login
-again" brings it back; KDE's own Welcome Center stays off.
+At every login patina's welcome opens: a kitty window split in two, btop beside it.
+It shows the first keys and what the install left for later, and its header names the
+patina version running. Its basic onboarding (`setup`) gets the machine ready for work,
+one step at a time:
+
+- **The AI agent**: the agent, its provider's login and the services it can work with,
+  through `patina ai`.
+- **Your cloud data**, Nextcloud today: the client's own wizard, with the address you
+  give filled in (the one your browser shows works too). You log in in the browser and
+  choose what to sync to `~/Nextcloud`. The client is installed first on a machine
+  without the desktop bundle.
+- **Your password manager**, KeePassXC today: the database (`.kdbx`) it finds in your
+  Nextcloud, a file you pick, or a new one it makes in your Nextcloud folder. KeePassXC
+  then starts at every login in the tray, locks itself when idle and fills your logins
+  in Firefox ESR through its KeePassXC-Browser add-on, which Firefox installs; Firefox
+  no longer offers to save logins of its own.
+- **Your mail** in Thunderbird, whose own wizard asks for your address; with Nextcloud
+  connected, its calendar and contacts are added too.
+- **git**: your name and e-mail for commits, `main` as the first branch, and an SSH key
+  with a passphrase you type, whose public half it shows for your Git host.
+
+`patina doctor` says when your Nextcloud does not answer, its client is not running,
+KeePassXC's database is gone or git has no name yet. Beside the onboarding, "More apps"
+adds the bundles you did not pick, the agent tools among them as AI dev tools, through
+`patina install`, and "Theme, update and check" switches the theme or its dark and
+light mode, runs `patina update` and `patina doctor`.
+
+Every list narrows as you type; ↑↓ and Enter pick, and Ctrl+C or the "← Back" at its
+end goes one question back, in the welcome as in `patina ai` and `patina install`.
+"Don't open at login" keeps the welcome in the start menu only ("Welcome to patina",
+or `patina welcome` in a terminal), and "Open at every login again" brings it back;
+KDE's own Welcome Center stays off.
 
 A workplace can hand a new colleague its legend, one file with what the steps above
 ask: the onboarding's first line, "Use your workplace's setup file", or
