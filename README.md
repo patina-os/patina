@@ -172,6 +172,12 @@ one step at a time:
   no longer offers to save logins of its own.
 - **Your mail** in Thunderbird, whose own wizard asks for your address; with Nextcloud
   connected, its calendar and contacts are added too.
+- **Your phone**, through KDE Connect, over your Wi-Fi, with no account and no cloud:
+  the step installs it from Debian, shows the phone app's page as a QR code, lists the
+  devices it finds and asks the one you pick to pair, with the key both screens show.
+  Then the phone's notifications show on the desktop, what you copy here is on the
+  phone's clipboard and files go both ways. The Android app does all of it; on an
+  iPhone the app works only while it is open and shows no notifications here.
 - **git**: your name and e-mail for commits, `main` as the first branch, and an SSH key
   with a passphrase you type, whose public half it shows for your Git host.
 

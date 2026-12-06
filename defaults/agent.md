@@ -65,6 +65,13 @@ you say one is not set up:
   or the welcome's git step, and never make one with `-N ""` for them. Show the public
   key (`~/.ssh/id_ed25519.pub`, which you may read) and the page it goes to (GitHub:
   github.com/settings/keys).
+- The user's phone: KDE Connect links it over the local network, once the welcome's
+  phone step paired it; the paired devices' names are in
+  `~/.config/kdeconnect/trusted_devices` (a `name=` line each). Send a file to it with
+  `kdeconnect-cli --share <file> -n "<name>"`, and say first which file goes to which
+  device. Without that file or the command no phone is connected: point to the
+  welcome's "Connect your phone", and never pair a device yourself, since the user
+  compares the key on both screens.
 - Dates: take the weekday from `date` or from the tool's data, never from memory.
 
 ## How to change things

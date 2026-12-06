@@ -1,0 +1,7 @@
+# What a step of the welcome installs when it is picked, in no bundle: the canonical
+# (Debian) package names, resolved like a bundle's. Only for a step whose app is not a
+# default; a step of the desktop bundle's apps names nothing here.
+phone:                 # "Connect your phone" (bin/patina-welcome)
+  packages:
+    - kdeconnect       # links a phone over the local network, no account and no server
+    - qrencode         # the app's page as a QR code on the terminal

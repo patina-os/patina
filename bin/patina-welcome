@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# The welcome at each login, in kitty beside btop: the AI agent, cloud, passwords, mail, git, apps, the theme, updates and keys.
+# The welcome at each login, in kitty beside btop: the AI agent, cloud, passwords, mail, phone, git, apps, the theme, updates and keys.
 set -euo pipefail
 
 # shellcheck source=bin/lib.sh
@@ -13,7 +13,8 @@ usage: patina welcome [--window | --login | --setup]
   (none)    the welcome on this terminal: the basic onboarding (the AI agent, its
             provider's login, its services; your cloud data, Nextcloud; your password
             manager, KeePassXC; your mail, with the cloud's calendar and contacts,
-            Thunderbird; git and an SSH key), add more apps and the AI dev tools, change the
+            Thunderbird; your phone, KDE Connect; git and an SSH key), add more apps and
+            the AI dev tools, change the
             theme, update and check patina, show the keys, and open at login or not.
             The AI and app steps run patina ai or patina install, which ask as always
   --window  the welcome in a kitty window of its own, beside btop: the start menu's
@@ -31,6 +32,8 @@ settings="$PATINA_PATH/defaults/settings.yaml"
 # KeePassXC's settings.
 keepassxc_ini="${XDG_CONFIG_HOME:-$HOME/.config}/keepassxc/keepassxc.ini"
 autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+# The devices KDE Connect is paired with, as it keeps them.
+kdeconnect_trusted="${XDG_CONFIG_HOME:-$HOME/.config}/kdeconnect/trusted_devices"
 
 # One kitty window split in two, as the README's picture of the desktop: the welcome on
 # the left, with the keyboard, and btop on the right where it is installed. The session
@@ -125,7 +128,7 @@ steps() {
   if [[ "$ai" == cloud ]] && ! ai_logged_in "$agent" "$(cat "$PATINA_STATE/ai-provider" 2> /dev/null || true)"; then
     printf '%-10s %s\n' setup "Basic onboarding · log in to the AI provider first"
   else
-    printf '%-10s %s\n' setup "Basic onboarding · AI, cloud, passwords, mail, git"
+    printf '%-10s %s\n' setup "Basic onboarding · AI, cloud, passwords, mail, phone, git"
   fi
   left="$( { left_bundles; recorded_bundles | grep -qx agents || echo agents; } | while IFS= read -r b; do
     yq eval '.title // .name' "$PATINA_PATH/manifest/bundles/$b.yaml"; done | paste -sd, - | sed 's/,/, /g')"
@@ -140,11 +143,11 @@ steps() {
 }
 
 # The basic onboarding, a menu that comes back after each step until Back: the AI
-# agent (ai_step), your cloud data, your password manager, your mail and git. Each
+# agent (ai_step), your cloud data, your password manager, your mail, your phone and git. Each
 # names what it connects, and "now …" once it is; with one provider of its kind there
 # is no list to pick it from yet, and a second one adds that list to its step.
 setup_step() {
-  local ai agent host db mail name choice legend
+  local ai agent host db mail phone name choice legend
   local -a lines
   while true; do
     # A workplace's legend (patina legend) first, in plain words, since it fills in the
@@ -172,6 +175,8 @@ setup_step() {
     lines+=("$(printf '%-10s %s' passwords "Connect your password manager · $([[ -n "$db" ]] && echo "now ${db##*/}" || echo KeePassXC)")")
     mail="$(thunderbird_pref mail.identity.id1.useremail)"
     lines+=("$(printf '%-10s %s' mail "Set up your mail and calendar · $([[ -n "$mail" ]] && echo "now $mail" || echo Thunderbird)")")
+    phone="$(paired_devices | paste -sd, - | sed 's/,/, /g')"
+    lines+=("$(printf '%-10s %s' phone "Connect your phone · $([[ -n "$phone" ]] && echo "now $phone" || echo "KDE Connect")")")
     name="$(git config --global user.name 2> /dev/null || true)"
     lines+=("$(printf '%-10s %s' git "Set up git and an SSH key · $([[ -n "$name" ]] && echo "now $name" || echo "for your code")")")
     echo
@@ -182,6 +187,7 @@ setup_step() {
       cloud) nextcloud_step ;;
       passwords) passwords_step ;;
       mail) mail_step ;;
+      phone) phone_step ;;
       git) git_step ;;
       work) legend_step ;;
       *) return 0 ;;
@@ -566,6 +572,130 @@ mail_step() {
   say "Thunderbird has your Nextcloud's calendar and contacts; it asks for your Nextcloud password once"
   say "with two-factor login, give it an app password from your Nextcloud's Settings › Security"
   setsid -f thunderbird > /dev/null 2>&1
+}
+
+# The names of the devices KDE Connect is paired with, one per line, from its own file,
+# so the menu's line starts no daemon. A name is the other device's word: without
+# control characters, and short.
+paired_devices() {
+  [[ -f "$kdeconnect_trusted" ]] || return 0
+  awk -F= '$1 == "name" { print substr($0, 6) }' "$kdeconnect_trusted" | tr -d '\000-\037\177' | cut -c1-40
+}
+
+# A property of a device KDE Connect knows, over the session's D-Bus (busctl is
+# systemd's): kdeconnect-cli names neither the key a pairing shows nor a device's kind.
+# device_property <id> <property>
+device_property() {
+  busctl --user get-property org.kde.kdeconnect "/modules/kdeconnect/devices/$1" \
+    org.kde.kdeconnect.device "$2" 2> /dev/null | sed -E 's/^[a-z] //; s/^"(.*)"$/\1/'
+}
+
+# device_call <id> <method>: one of a device's methods that takes nothing.
+device_call() {
+  busctl --user call org.kde.kdeconnect "/modules/kdeconnect/devices/$1" \
+    org.kde.kdeconnect.device "$2" > /dev/null 2>&1 || true
+}
+
+# Your phone, through KDE Connect, from Debian (manifest/steps.yaml; installed here, when
+# the step is picked): it links the phone and this machine over the local network,
+# with no account and no server. The app's page as a QR code for the phone's camera,
+# then the devices KDE Connect sees that are not paired yet, to pick from; the pairing
+# is asked from here, shows the key the phone shows too, and waits for the phone's yes
+# (KDE Connect gives up after half a minute). What the phone may do then is KDE
+# Connect's own to set; its daemon starts at each login by itself.
+phone_step() {
+  local page="https://kdeconnect.kde.org/download.html" choice id name kind key state host i
+  local -a packages ids lines
+  mapfile -t packages < <(yq eval '.phone.packages[]' "$PATINA_PATH/manifest/steps.yaml")
+  if ! command -v kdeconnect-cli > /dev/null || ! command -v qrencode > /dev/null; then
+    pick "Your phone connects through KDE Connect, which this machine does not have yet" \
+      "Install KDE Connect now · asks for your password" > /dev/null || return 0
+    BACKEND="$(backend_file)"
+    if ! { backend_run refresh && backend_run install "${packages[@]}"; } || ! command -v kdeconnect-cli > /dev/null; then
+      warn "KDE Connect could not be installed; check your network and try again"
+      return 0
+    fi
+  fi
+  if [[ -n "$(paired_devices)" ]]; then
+    say "connected: $(paired_devices | paste -sd, - | sed 's/,/, /g')"
+    choice="$(pick "Your phone" \
+      "$(printf '%-10s %s' add "Connect another phone or tablet")" \
+      "$(printf '%-10s %s' settings "Open KDE Connect's settings · what each device may do")")" || return 0
+    if [[ "${choice%% *}" == settings ]]; then
+      setsid -f kdeconnect-settings > /dev/null 2>&1
+      return 0
+    fi
+  fi
+  say "KDE Connect links your phone and this machine over your Wi-Fi:"
+  say "no account, no cloud. The phone needs its app, KDE Connect: scan this"
+  say "with the phone's camera (F-Droid, Google Play or the App Store), or open"
+  say "$page"
+  echo
+  # Black on white whatever the theme, which a camera reads; without qrencode, the address.
+  qrencode -t ANSIUTF8 -m 1 "$page" 2> /dev/null || true
+  echo
+  say "on an iPhone the app does less: it works only while it is open,"
+  say "and the phone's notifications do not show here"
+  host="$(awk -F= '$1 == "name" { print substr($0, 6) }' "${kdeconnect_trusted%/*}/config" 2> /dev/null || true)"
+  while true; do
+    pick "Open KDE Connect on the phone, on the same Wi-Fi as this machine" \
+      "Look for my phone · the app is open" > /dev/null || return 0
+    # The first call starts KDE Connect's daemon (D-Bus does); it needs a moment to hear
+    # the devices that answer.
+    kdeconnect-cli --refresh > /dev/null 2>&1 || true
+    sleep 3
+    ids=()
+    lines=()
+    while read -r id name; do
+      [[ "$id" =~ ^[A-Za-z0-9_-]+$ ]] || continue
+      [[ "$(device_property "$id" isReachable)" == true && "$(device_property "$id" isPaired)" == false ]] || continue
+      # The name and the kind are the other device's words: no control characters.
+      name="$(tr -d '\000-\037\177' <<< "$name" | cut -c1-40)"
+      kind="$(device_property "$id" type | tr -cd '[:lower:]')"
+      ids+=("$id")
+      lines+=("${name:-unnamed} · ${kind:-device}")
+    done < <(kdeconnect-cli --list-devices --id-name-only 2> /dev/null)
+    if [[ ${#ids[@]} -eq 0 ]]; then
+      warn "no device answers: is the app open, and the phone on this Wi-Fi?"
+      warn "a guest Wi-Fi keeps devices apart; a firewall here must let KDE Connect through"
+      continue
+    fi
+    choice="$(pick "Which one is yours?" "${lines[@]}")" || continue
+    for i in "${!lines[@]}"; do
+      [[ "${lines[i]}" != "$choice" ]] || break
+    done
+    id="${ids[i]}"
+    name="${choice% · *}"
+    # A request sent first after a search never arrived (two Debian 13 machines,
+    # December 2026: the search renews the connection, and the request went down the
+    # old one); taking back a request that was never made goes first and is lost instead.
+    device_call "$id" cancelPairing
+    sleep 1
+    kdeconnect-cli --pair --device "$id" > /dev/null 2>&1 || { warn "$name did not take the request; try again"; continue; }
+    sleep 1
+    key="$(device_property "$id" verificationKey | tr -cd 'A-Za-z0-9')"
+    say "$name now asks to pair with ${host:-this machine}"
+    say "${key:+check that it shows the key $key, then }accept there"
+    # Ctrl+C takes the request back.
+    state=1
+    for _ in $(seq 35); do
+      sleep 1 || { device_call "$id" cancelPairing; return 0; }
+      state="$(device_property "$id" pairState)"
+      [[ "$state" == 1 ]] || break
+    done
+    [[ "$state" != 3 ]] || break
+    warn "$name did not accept in time, or said no; look for it to ask again"
+  done
+  say "$name is connected, now and at every login"
+  say "KDE Connect is in the bar's tray"
+  say "its notifications show here, and what you copy here is on its clipboard"
+  say "files go both ways: right-click one in Dolphin, Send via KDE Connect;"
+  say "what the phone shares lands in ~/Downloads"
+  say "the phone's app asks for what it may do there, each once"
+  host="$(nextcloud_values url)"
+  host="${host%%$'\n'*}"
+  host="${host#*://}"
+  [[ -z "$host" ]] || say "your cloud's files and photos on the phone: the Nextcloud app, at ${host%%/*}"
 }
 
 # git and SSH for a developer's first day: the name and e-mail every commit carries,

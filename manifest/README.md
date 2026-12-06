@@ -11,6 +11,7 @@ manifest/
   backends/<backend>.yaml  how one package manager installs it (apt is the reference)
   upstream.yaml            tools that come from their upstream installers (agent CLIs, yq,
                            the ArtCraft Launcher)
+  steps.yaml               what a step of the welcome installs when it is picked
 ```
 
 ## Bundles
@@ -47,6 +48,14 @@ Canonical names are the Debian package names, because Debian is the reference ba
 A backend file maps them only where its own name differs. `patina install --list`
 prints the bundles; `--bundles a,b` picks them (base is always in), `--all` takes every
 one.
+
+## Steps
+
+`steps.yaml` names the packages a step of the welcome installs itself, the first time
+it is picked, where its app is in no bundle: KDE Connect and qrencode for "Connect your
+phone" (`phone.packages`). The names are canonical, as a bundle's; the step asks before
+it installs, and nothing records them, since apt keeps them current from then on. A
+step whose app the desktop bundle has names nothing here.
 
 ## Backends
 

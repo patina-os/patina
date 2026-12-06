@@ -254,7 +254,13 @@ packs. Audience: developers and privacy-minded users in the EU.
   Nextcloud's or an internet provider's; your cloud data, Nextcloud today; your
   password manager, KeePassXC today; your mail, Thunderbird; git and an SSH key; a
   provider list appears in a step once it has a second provider; November 2026, mail
-  and git after the test round of 30 November), saying so while a cloud agent is not
+  and git after the test round of 30 November; your phone, KDE Connect, which pairs
+  it over the local network with no account and no server, installed from Debian only
+  when the step is picked and so in no bundle, `manifest/steps.yaml`, the phone app's
+  page as a QR code, the pairing asked from the welcome with the key both screens
+  show, and the agent told how to send a file to it; December 2026, a decision of the
+  maintainer's, for those who come from Windows' Phone Link or Apple's Continuity),
+  saying so while a cloud agent is not
   logged in; then the bundles the machine lacks with the agent tools among them as AI dev tools, "Theme,
   update and check" (`patina theme`, `patina update`, `patina doctor`, in a menu of
   its own), and the first keys. Nextcloud is the client's own wizard with the address
@@ -399,7 +405,7 @@ packs. Audience: developers and privacy-minded users in the EU.
 | `themes/` | theme packs as data; `_template/` is the skeleton |
 | `defaults/` | desktop-agnostic keybindings and curated settings; `apps.yaml` the settings merged into apps' own files; `services.yaml` the services the AI agent can connect to (MCP presets); `legend/` the format of a workplace's legend, as a template (`patina legend`); `agent.md` the AI agent's standing instruction; `system/` the system tuning files and Firefox's policies; `boot/` the boot splash, Plymouth's two-step theme as templates the mark is drawn into, and `grub/` the boot menu's GRUB theme |
 | `desktops/` | per-desktop renderers (templates, an `actions.yaml` for the keybindings, Plasma's `icons.yaml` for the folder colours of an icon theme, one `apply.sh`) and the headless session the desktop workflow screenshots (`screenshot.sh`); Plasma's `askpass.sh`, the AI agent's sudo password dialog; `plasma/` first; `terminal/` renders the terminal and its tools for every desktop |
-| `manifest/` | bundles, backends, upstream recipes: everything that gets installed |
+| `manifest/` | bundles, backends, upstream recipes and what a step of the welcome installs when it is picked (`steps.yaml`): everything that gets installed |
 | `migrations/` | timestamped, idempotent update steps |
 | `devices/` | the only place for device- or architecture-specific files: what a device is and needs, the system files `patina install` writes on it, the two unseen settings it may replace, the line the welcome says on it, and for a laptop that boots with a device tree its entries in the arm64 image's boot menu |
 | `iso/` | live-build configuration, Calamares configuration and branding, the templates `iso/live/assets.sh` renders from the theme (installer artwork, icons and stylesheet, the live system's fonts, the Wi-Fi step's terminal), with the boot menus of `defaults/boot/grub/`, first-boot unit, QEMU boot tests (Phase 3); the arm64 image's kernel settings (`live/arch/`) and the installer step for laptops that boot with a device tree; `disk/` Try patina's disk image and the installer's pages for its setup window |
@@ -464,7 +470,8 @@ Each directory's README is the authority on its file format.
 - Theme: `themes/<name>/theme.yaml`, base16 palette keys, optionally `accent` and
   `accent_alt` and a block for the other mode (`light:`). See `themes/README.md`.
 - Keybindings and settings: `defaults/*.yaml`. See `defaults/README.md`.
-- Packages: `manifest/bundles/*.yaml`, `manifest/backends/*.yaml`, `manifest/upstream.yaml`.
+- Packages: `manifest/bundles/*.yaml`, `manifest/backends/*.yaml`, `manifest/upstream.yaml`,
+  `manifest/steps.yaml`.
   Canonical package names are Debian's. See `manifest/README.md`.
 - Devices: `devices/<slug>/device.yaml`. See `devices/README.md`.
 - Image: `iso/live/` (live-build lists and Calamares configuration); Try patina's disk
