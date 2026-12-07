@@ -19,8 +19,8 @@
 
 **Status: public preview (`v0.1.0-alpha.18`).** patina installs the app stack, the AI
 agent, the system tuning and the default theme, aurora, on Debian 13, from one command
-or from its own installer, and it has run on real hardware: an HP EliteBook (amd64)
-and Windows through [Try patina](https://github.com/patina-os/win-emulator). Every
+or from its own installer, and it has run on real hardware: an HP EliteBook 845 G7
+(Path A) and Windows through [Try patina](https://github.com/patina-os/win-emulator). Every
 change is installed twice in Debian 13 containers on x86_64 and aarch64 and screenshotted
 in a Plasma session in CI, and both installer images boot in QEMU; the installer passed
 a manual install in a VM, and four test rounds and an agent test found more than 170
@@ -145,7 +145,7 @@ Two paths, one layer. If they ever diverge, Path A wins.
 
 | Path | What you do | Status |
 |---|---|---|
-| A: on stock Debian | Install Debian 13 with Plasma, `git clone` this repository, run `patina install` (it asks the theme and the app bundles on a terminal; flags or `--unattended` skip the questions) | preview (`v0.1.0-alpha.18`): installs the app stack, the system tuning and the theme; checked in CI containers on both architectures, a VM run, test rounds and on an HP EliteBook |
+| A: on stock Debian | Install Debian 13 with Plasma, `git clone` this repository, run `patina install` (it asks the theme and the app bundles on a terminal; flags or `--unattended` skip the questions) | preview (`v0.1.0-alpha.18`): installs the app stack, the system tuning and the theme; checked in CI containers on both architectures, a VM run, test rounds and on an HP EliteBook 845 G7 |
 | B: the patina image | Boot a small live image, answer the installer (disk, user, locale), get the finished desktop. Plasma and the base are downloaded from Debian's mirrors during the install; first boot runs Path A | preview on amd64 (`v0.1.0-alpha.18`): the image builds and boots to the installer in CI (x86_64 and aarch64), and a manual install through the installer in an x86_64 VM passed with `v0.1.0-alpha.3`, first boot included; the installer's apps and theme pages of `v0.1.0-alpha.4` wait for testers' runs; the aarch64 image is in the release since `v0.1.0-alpha.15`, with boot menu entries for Snapdragon X Elite laptops, and nobody has installed from it yet ([docs/x-elite-run.md](docs/x-elite-run.md) is that run) |
 
 ```sh
