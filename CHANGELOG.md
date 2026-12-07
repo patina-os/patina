@@ -27,6 +27,13 @@ All notable changes to patina are documented here. The format follows
   agent can send a file to it, and asks first. Tested between two Debian 13 machines;
   a real phone is still to come.
 
+### Changed
+
+- The README and the roadmap call patina a public preview in place of "alpha, for
+  testers", lead with what was tested, an HP EliteBook and Try patina for Windows
+  among it, and name what is not proven yet. The version numbers keep their `alpha`
+  until 0.1.0. `docs/hardware.md` records the EliteBook's and Try patina's runs.
+
 ## [0.1.0-alpha.18] - 2026-12-01
 
 ### Added

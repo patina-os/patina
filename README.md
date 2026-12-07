@@ -17,14 +17,17 @@
   EU-sovereign app stack on top of Debian stable with Plasma. Not a distribution.
 </p>
 
-**Status: alpha, for testers.** `patina install` installs the app stack, the AI agent
-and the system tuning on Debian 13 and renders the default theme, aurora, into Plasma's
-configuration (checked in CI containers on x86_64 and aarch64 and in a first run on a
-Debian 13 VM, not yet on real hardware). The installer is out for testers too: the
-amd64 live image passed its first manual install in a VM and comes with the alpha's
-release; the arm64 image comes with it too, for testers, before its own install check.
-[Testing the alpha](#testing-the-alpha) says how to help; see the
-[roadmap](docs/roadmap.md).
+**Status: public preview (`v0.1.0-alpha.18`).** patina installs the app stack, the AI
+agent, the system tuning and the default theme, aurora, on Debian 13, from one command
+or from its own installer, and it has run on real hardware: an HP EliteBook 845 G7
+(Path A) and Windows through [Try patina](https://github.com/patina-os/win-emulator). Every
+change is installed twice in Debian 13 containers on x86_64 and aarch64 and screenshotted
+in a Plasma session in CI, and both installer images boot in QEMU; the installer passed
+a manual install in a VM, and four test rounds and an agent test found more than 170
+issues, fixed or recorded in [docs/test-round.md](docs/test-round.md). Not proven yet:
+an install from the arm64 image on an ARM laptop, and an update from one release to
+the next. The version numbers keep their `alpha` until 0.1.0.
+[Try it and report](#try-it-and-report) says how; see the [roadmap](docs/roadmap.md).
 
 ## The agent in the command palette
 
@@ -142,8 +145,8 @@ Two paths, one layer. If they ever diverge, Path A wins.
 
 | Path | What you do | Status |
 |---|---|---|
-| A: on stock Debian | Install Debian 13 with Plasma, `git clone` this repository, run `patina install` (it asks the theme and the app bundles on a terminal; flags or `--unattended` skip the questions) | alpha (`v0.1.0-alpha.18`): installs the app stack, the system tuning and the theme, checked in CI containers and a first VM run; testers run it on real desktops |
-| B: the patina image | Boot a small live image, answer the installer (disk, user, locale), get the finished desktop. Plasma and the base are downloaded from Debian's mirrors during the install; first boot runs Path A | alpha for testers (`v0.1.0-alpha.18`): the image builds and boots to the installer in CI (x86_64 and aarch64), and a manual install through the installer in an x86_64 VM passed with `v0.1.0-alpha.3`, first boot included; the installer's apps and theme pages of `v0.1.0-alpha.4` wait for testers' runs; the aarch64 image is in the release since `v0.1.0-alpha.15`, with boot menu entries for Snapdragon X Elite laptops, and nobody has installed from it yet ([docs/x-elite-run.md](docs/x-elite-run.md) is that run) |
+| A: on stock Debian | Install Debian 13 with Plasma, `git clone` this repository, run `patina install` (it asks the theme and the app bundles on a terminal; flags or `--unattended` skip the questions) | preview (`v0.1.0-alpha.18`): installs the app stack, the system tuning and the theme; checked in CI containers on both architectures, a VM run, test rounds and on an HP EliteBook 845 G7 |
+| B: the patina image | Boot a small live image, answer the installer (disk, user, locale), get the finished desktop. Plasma and the base are downloaded from Debian's mirrors during the install; first boot runs Path A | preview on amd64 (`v0.1.0-alpha.18`): the image builds and boots to the installer in CI (x86_64 and aarch64), and a manual install through the installer in an x86_64 VM passed with `v0.1.0-alpha.3`, first boot included; the installer's apps and theme pages of `v0.1.0-alpha.4` wait for testers' runs; the aarch64 image is in the release since `v0.1.0-alpha.15`, with boot menu entries for Snapdragon X Elite laptops, and nobody has installed from it yet ([docs/x-elite-run.md](docs/x-elite-run.md) is that run) |
 
 ```sh
 sudo apt install git curl
@@ -218,16 +221,14 @@ gained since arrives too. `patina install` links the `patina` command into
 `~/.local/bin`, which Debian puts on your PATH at login, so from your next login on
 `patina` alone does.
 
-## Testing the alpha
+## Try it and report
 
-`v0.1.0-alpha.18` is the current release, for people willing to try patina and report
-what they see: on a fresh Debian 13 with Plasma (Path A), or from the installer, with
-the release's `patina-amd64.hybrid.iso` in an x86_64 VM (Path B), or on Windows with
-[TryPatina.exe](https://github.com/patina-os/win-emulator), which starts the release's
-ready-made disk. Beyond CI containers
-and a headless Plasma session it has passed one run on a Debian 13 VM, and this alpha carries what that run found, but none on real
-hardware, so expect rough edges, and use a VM with a snapshot or a machine you can
-reinstall.
+`v0.1.0-alpha.18` is the current release: on a fresh Debian 13 with Plasma (Path A),
+from the installer, with the release's `patina-amd64.hybrid.iso` on a PC or in a VM
+(Path B), or on Windows with [TryPatina.exe](https://github.com/patina-os/win-emulator),
+which starts the release's ready-made disk. It is a preview: it runs on the machines
+named above, and each report from another one finds something they did not. The
+installer replaces the disk you pick, so back up first, or use a VM with a snapshot.
 
 1. Follow [docs/vm-run.md](docs/vm-run.md): the VM, Debian 13, then `patina install`
    twice, the reboot, the apps and the look, ticking each check. The agents bundle
@@ -240,7 +241,7 @@ reinstall.
 3. `patina update` brings fixes as they land on `main`; a second run on a later version
    is welcome.
 
-What the alpha does not cover yet: the installer on aarch64 and on real hardware,
+Not covered yet: the installer on aarch64 hardware,
 aarch64 hardware beyond CI (a Raspberry Pi 4 or a Snapdragon X Elite laptop is welcome, see
 [docs/hardware.md](docs/hardware.md); the arm64 image has a boot menu entry for the
 ThinkPad T14s Gen 6, and [docs/x-elite-run.md](docs/x-elite-run.md) is its run), and an
@@ -250,7 +251,7 @@ update from one release to the next.
 
 | Base | Architectures | Status |
 |---|---|---|
-| Debian 13 (trixie) | x86_64, aarch64 | reference base, alpha |
+| Debian 13 (trixie) | x86_64, aarch64 | reference base, preview |
 | Debian 14 | x86_64, aarch64 | follows when it becomes stable |
 | openSUSE Tumbleweed | | possible later; backend file kept, untested |
 | Fedora | | possible later, not a priority; backend file kept, untested |
