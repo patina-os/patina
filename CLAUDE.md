@@ -254,7 +254,13 @@ packs. Audience: developers and privacy-minded users in the EU.
   Nextcloud's or an internet provider's; your cloud data, Nextcloud today; your
   password manager, KeePassXC today; your mail, Thunderbird; git and an SSH key; a
   provider list appears in a step once it has a second provider; November 2026, mail
-  and git after the test round of 30 November), saying so while a cloud agent is not
+  and git after the test round of 30 November; your phone, KDE Connect, which pairs
+  it over the local network with no account and no server, installed from Debian only
+  when the step is picked and so in no bundle, `manifest/steps.yaml`, the phone app's
+  page as a QR code, the pairing asked from the welcome with the key both screens
+  show, and the agent told how to send a file to it; December 2026, a decision of the
+  maintainer's, for those who come from Windows' Phone Link or Apple's Continuity),
+  saying so while a cloud agent is not
   logged in; then the bundles the machine lacks with the agent tools among them as AI dev tools, "Theme,
   update and check" (`patina theme`, `patina update`, `patina doctor`, in a menu of
   its own), and the first keys. Nextcloud is the client's own wizard with the address
@@ -399,11 +405,11 @@ packs. Audience: developers and privacy-minded users in the EU.
 | `themes/` | theme packs as data; `_template/` is the skeleton |
 | `defaults/` | desktop-agnostic keybindings and curated settings; `apps.yaml` the settings merged into apps' own files; `services.yaml` the services the AI agent can connect to (MCP presets); `legend/` the format of a workplace's legend, as a template (`patina legend`); `agent.md` the AI agent's standing instruction; `system/` the system tuning files and Firefox's policies; `boot/` the boot splash, Plymouth's two-step theme as templates the mark is drawn into, and `grub/` the boot menu's GRUB theme |
 | `desktops/` | per-desktop renderers (templates, an `actions.yaml` for the keybindings, Plasma's `icons.yaml` for the folder colours of an icon theme, one `apply.sh`) and the headless session the desktop workflow screenshots (`screenshot.sh`); Plasma's `askpass.sh`, the AI agent's sudo password dialog; `plasma/` first; `terminal/` renders the terminal and its tools for every desktop |
-| `manifest/` | bundles, backends, upstream recipes: everything that gets installed |
+| `manifest/` | bundles, backends, upstream recipes and what a step of the welcome installs when it is picked (`steps.yaml`): everything that gets installed |
 | `migrations/` | timestamped, idempotent update steps |
 | `devices/` | the only place for device- or architecture-specific files: what a device is and needs, the system files `patina install` writes on it, the two unseen settings it may replace, the line the welcome says on it, and for a laptop that boots with a device tree its entries in the arm64 image's boot menu |
 | `iso/` | live-build configuration, Calamares configuration and branding, the templates `iso/live/assets.sh` renders from the theme (installer artwork, icons and stylesheet, the live system's fonts, the Wi-Fi step's terminal), with the boot menus of `defaults/boot/grub/`, first-boot unit, QEMU boot tests (Phase 3); the arm64 image's kernel settings (`live/arch/`) and the installer step for laptops that boot with a device tree; `disk/` Try patina's disk image and the installer's pages for its setup window |
-| `docs/` | roadmap, branding and trademark rules, tested hardware, `credits.yaml` (the people and projects patina is made of: `patina credits`, the installer's last slide and the README's Credits section), the manual VM run that closes Phases 1 and 2 (`vm-run.md`), the manual run on a Snapdragon X Elite laptop that Phase 4 needs, Debian written by hand beside Windows and then Path A (`x-elite-run.md`), the record of the AI agent's test run of November 2026, with opencode and Hermes side by side and what is still open (`agent-test.md`); the record of the test rounds run by `.claude/workflows/testround.js`, newest first, what each found, changed and left open (`test-round.md`); `design/` keeps design explorations as self-contained HTML pages (`futures.html`: the eight directions of the 2026 redesign, candidates for more themes); `screenshots/` holds the installer, desktop, start menu and command palette screenshots the README shows, taken by the image's boot test and by the desktop workflow's headless Plasma session, refreshed per release |
+| `docs/` | roadmap, branding and trademark rules, tested hardware, `credits.yaml` (the people and projects patina is made of: `patina credits`, the installer's last slide and the README's Credits section), the manual VM run that closes Phases 1 and 2 (`vm-run.md`), the manual run on a Snapdragon X Elite laptop that Phase 4 needs, Debian written by hand beside Windows and then Path A (`x-elite-run.md`), the record of the AI agent's test run of November 2026, with opencode and Hermes side by side and what is still open (`agent-test.md`); the record of the test rounds run by `.claude/workflows/testround.js`, newest first, what each found, changed and left open (`test-round.md`); `design/` keeps design explorations as self-contained HTML pages (`futures.html`: the eight directions of the 2026 redesign, candidates for more themes; `phone-step.html`: a drawn mock of the welcome's phone step as an animation, with its recordings `phone-step.gif`, which the README shows, and `phone-step.mp4`); `screenshots/` holds the installer, desktop, start menu and command palette screenshots the README shows, taken by the image's boot test and by the desktop workflow's headless Plasma session, refreshed per release |
 | `.github/workflows/` | lint (shellcheck, yamllint), smoke (Debian containers, x86_64 and aarch64), desktop (Path A plus a Plasma X11 session on a virtual framebuffer, screenshots), iso (build, boot test, Try patina's disk image built and booted, then started twice behind patina's boot splash, release; a release has both images and the amd64 disk, the arm64 image before its manual install check), release (run by hand: tags `main` as `v<version>` once `CHANGELOG.md` has the section and lint and smoke passed, and starts iso on the tag) |
 | `.claude/` | the test round for Claude Code: `workflows/testround.js`, testers for onboarding, daily use, the look and kortex with a real model (or, with `set: 'work'`, for getting work-ready: cloud, passwords, mail, office, a developer's first day, kortex on work tasks), their findings merged and checked by a skeptic per repository; `testround/machine.sh` the Debian 13 containers they test in (Plasma, Path A, kortex from the working tree beside this one) and, for the work round, a Nextcloud and a mail server beside them |
 | `.github/ISSUE_TEMPLATE/` | the test report form testers fill in after a run of `docs/vm-run.md` or `docs/x-elite-run.md` |
@@ -457,14 +463,18 @@ Each directory's README is the authority on its file format.
 - Short, obvious code beats clever code. A function used once is not a function.
 - One data file per concern; no generated files committed. The exceptions are
   `docs/screenshots/`, images CI produces, committed as they come, never edited, and
-  `branding/export/`, the marks drawn as pictures, drawn again when a mark changes.
+  `branding/export/`, the marks drawn as pictures, drawn again when a mark changes,
+  and the recordings of a mock in `docs/design/` (`phone-step.gif` and `.mp4`,
+  recorded from `phone-step.html#film`, again when the page changes; December 2026, a
+  decision of the maintainer's).
 
 ## Data formats
 
 - Theme: `themes/<name>/theme.yaml`, base16 palette keys, optionally `accent` and
   `accent_alt` and a block for the other mode (`light:`). See `themes/README.md`.
 - Keybindings and settings: `defaults/*.yaml`. See `defaults/README.md`.
-- Packages: `manifest/bundles/*.yaml`, `manifest/backends/*.yaml`, `manifest/upstream.yaml`.
+- Packages: `manifest/bundles/*.yaml`, `manifest/backends/*.yaml`, `manifest/upstream.yaml`,
+  `manifest/steps.yaml`.
   Canonical package names are Debian's. See `manifest/README.md`.
 - Devices: `devices/<slug>/device.yaml`. See `devices/README.md`.
 - Image: `iso/live/` (live-build lists and Calamares configuration); Try patina's disk

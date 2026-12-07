@@ -172,8 +172,20 @@ one step at a time:
   no longer offers to save logins of its own.
 - **Your mail** in Thunderbird, whose own wizard asks for your address; with Nextcloud
   connected, its calendar and contacts are added too.
+- **Your phone**, through KDE Connect, over your Wi-Fi, with no account and no cloud:
+  the step installs it from Debian, shows the phone app's page as a QR code, lists the
+  devices it finds and asks the one you pick to pair, with the key both screens show.
+  Then the phone's notifications show on the desktop, what you copy here is on the
+  phone's clipboard and files go both ways. The Android app does all of it; on an
+  iPhone the app works only while it is open and shows no notifications here.
 - **git**: your name and e-mail for commits, `main` as the first branch, and an SSH key
   with a passphrase you type, whose public half it shows for your Git host.
+
+![A drawn mock of the phone step: the welcome shows a QR code, finds the phone, both screens show the same key, then a phone's message shows on the desktop and kortex sends a file to the phone](docs/design/phone-step.gif)
+
+The phone step and what follows it, as a drawn mock, not a screenshot (the film:
+[`phone-step.mp4`](docs/design/phone-step.mp4); its page:
+[`phone-step.html`](docs/design/phone-step.html)).
 
 `patina doctor` says when your Nextcloud does not answer, its client is not running,
 KeePassXC's database is gone or git has no name yet. Beside the onboarding, "More apps"

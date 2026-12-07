@@ -20,6 +20,12 @@ All notable changes to patina are documented here. The format follows
   Plasma seat is still to come.
 - The desktop bundle installs NetworkManager's OpenVPN plugin, for a legend's OpenVPN
   file.
+- The welcome's basic onboarding connects your phone: "Connect your phone" installs
+  KDE Connect from Debian when it is picked, shows the phone app's page as a QR code,
+  lists the devices it finds on your Wi-Fi and pairs the one you pick, with the key
+  both screens show. No account and no cloud; the menu then names the phone. The AI
+  agent can send a file to it, and asks first. Tested between two Debian 13 machines;
+  a real phone is still to come.
 
 ## [0.1.0-alpha.18] - 2026-12-01
 
