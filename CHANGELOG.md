@@ -35,7 +35,8 @@ All notable changes to patina are documented here. The format follows
   until 0.1.0. `docs/hardware.md` records the EliteBook's and Try patina's runs.
 - patina calls itself an OS based on Debian, in place of "not a distribution"; it is
   still no fork of Debian and builds no packages of its own.
-- The README says how patina is made: by one maintainer, co-authored by Claude.
+- The README says how patina is made: by Richard Kaufmann, its one maintainer,
+  co-authored by Claude.
 - `CONTRIBUTING.md` says how to help, `SECURITY.md` how to report a vulnerability
   privately.
 

@@ -515,10 +515,11 @@ design, but other backends come only after both install paths are stable on Debi
 
 ## How patina is made
 
-patina is written by one maintainer and co-authored by Claude, Anthropic's AI, through
-Claude Code: nearly every commit says so in its `Co-Authored-By` line. The maintainer
-decides what goes in, reviews each change before it is merged and runs patina on their
-own machines; every change also passes CI on x86_64 and aarch64. The test rounds in
+patina is made by [Richard Kaufmann](https://github.com/richardkfm), its one maintainer,
+in Germany, and co-authored by Claude, Anthropic's AI, through Claude Code: nearly every
+commit says so in its `Co-Authored-By` line. Richard decides what goes in, reviews each
+change before it is merged and runs patina on real machines, an HP EliteBook 845 G7
+among them; every change also passes CI on x86_64 and aarch64. The test rounds in
 [docs/test-round.md](docs/test-round.md) are run by AI testers, and that record says so.
 
 ## Credits
