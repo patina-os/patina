@@ -5,12 +5,17 @@ before changing anything. The README is for users; this file is for contributors
 
 ## What patina is
 
-A polish layer for KDE Plasma on Debian: themes, cross-app consistency, curated defaults,
-agent CLIs and a free-software, EU-sovereign app stack. Delivered as a layer on stock
-Debian (Path A: `git clone` plus `patina install`) and as a live image that only automates
-Path A (Path B). Inspired by Omarchy's polish, its quick branded install and its update
-model, not by its tiling UX, kernel or package repository. Not a distribution, not a fork
-of Debian.
+An OS based on Debian, built as a polish layer for KDE Plasma: themes, cross-app
+consistency, curated defaults, agent CLIs and a free-software, EU-sovereign app stack.
+Delivered as a layer on stock Debian (Path A: `git clone` plus `patina install`) and as
+a live image that only automates Path A (Path B). Inspired by Omarchy's polish, its
+quick branded install and its update model, not by its tiling UX, kernel or package
+repository. Not a fork of Debian, and no packages, repository or kernel of its own.
+Publicly it is "an OS based on Debian", in the README, on the landing page and its press
+page and in directories such as DistroWatch (December 2026, a decision of the
+maintainer's, in place of "not a distribution", which read as "not something to
+install"). The README's "How patina is made" says that nearly every commit is
+co-authored by Claude.
 
 Maintainer: one person, a few hours a week. Community contributions are mostly theme
 packs. Audience: developers and privacy-minded users in the EU.
@@ -412,6 +417,7 @@ packs. Audience: developers and privacy-minded users in the EU.
 | `docs/` | roadmap, branding and trademark rules, tested hardware, `credits.yaml` (the people and projects patina is made of: `patina credits`, the installer's last slide and the README's Credits section), the manual VM run that closes Phases 1 and 2 (`vm-run.md`), the manual run on a Snapdragon X Elite laptop that Phase 4 needs, Debian written by hand beside Windows and then Path A (`x-elite-run.md`), the record of the AI agent's test run of November 2026, with opencode and Hermes side by side and what is still open (`agent-test.md`); the record of the test rounds run by `.claude/workflows/testround.js`, newest first, what each found, changed and left open (`test-round.md`); `design/` keeps design explorations as self-contained HTML pages (`futures.html`: the eight directions of the 2026 redesign, candidates for more themes; `phone-step.html`: a drawn mock of the welcome's phone step as an animation, with its recordings `phone-step.gif`, which the README shows, and `phone-step.mp4`); `screenshots/` holds the installer, desktop, start menu and command palette screenshots the README shows, taken by the image's boot test and by the desktop workflow's headless Plasma session, refreshed per release |
 | `.github/workflows/` | lint (shellcheck, yamllint), smoke (Debian containers, x86_64 and aarch64), desktop (Path A plus a Plasma X11 session on a virtual framebuffer, screenshots), iso (build, boot test, Try patina's disk image built and booted, then started twice behind patina's boot splash, release; a release has both images and the amd64 disk, the arm64 image before its manual install check), release (run by hand: tags `main` as `v<version>` once `CHANGELOG.md` has the section and lint and smoke passed, and starts iso on the tag) |
 | `.claude/` | the test round for Claude Code: `workflows/testround.js`, testers for onboarding, daily use, the look and kortex with a real model (or, with `set: 'work'`, for getting work-ready: cloud, passwords, mail, office, a developer's first day, kortex on work tasks), their findings merged and checked by a skeptic per repository; `testround/machine.sh` the Debian 13 containers they test in (Plasma, Path A, kortex from the working tree beside this one) and, for the work round, a Nextcloud and a mail server beside them |
+| `CONTRIBUTING.md`, `SECURITY.md` | how to contribute (test reports, themes, fixes, the checks before a pull request) and how to report a vulnerability privately |
 | `.github/ISSUE_TEMPLATE/` | the test report form testers fill in after a run of `docs/vm-run.md` or `docs/x-elite-run.md` |
 
 Each directory's README is the authority on its file format.

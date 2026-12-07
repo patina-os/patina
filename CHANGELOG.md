@@ -33,6 +33,11 @@ All notable changes to patina are documented here. The format follows
   testers", lead with what was tested, an HP EliteBook and Try patina for Windows
   among it, and name what is not proven yet. The version numbers keep their `alpha`
   until 0.1.0. `docs/hardware.md` records the EliteBook's and Try patina's runs.
+- patina calls itself an OS based on Debian, in place of "not a distribution"; it is
+  still no fork of Debian and builds no packages of its own.
+- The README says how patina is made: by one maintainer, co-authored by Claude.
+- `CONTRIBUTING.md` says how to help, `SECURITY.md` how to report a vulnerability
+  privately.
 
 ## [0.1.0-alpha.18] - 2026-12-01
 

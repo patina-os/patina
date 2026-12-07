@@ -7,9 +7,9 @@ Verify this page against Debian's current trademark policy before the first imag
 
 - The project is `patina`, always lowercase, also at the start of a sentence. The
   command is `patina`.
-- Never "Debian patina", "patina Linux" or anything that reads as a distribution or
-  as a Debian product. Say "patina, a polish layer for KDE Plasma on Debian" or "based
-  on Debian".
+- Never "Debian patina", "patina Linux" or anything that reads as a Debian product.
+  Say "patina, an OS based on Debian" or "based on Debian"; it is not a fork of Debian
+  and builds no packages of its own.
 
 ## The logo
 
@@ -29,8 +29,7 @@ For other places (a slide, an avatar, a press article), `branding/export/` keeps
 mark as PNG and JPG up to 2048 px, shown with its files in `branding/export/README.md`. The marks are
 ours only, nothing that borrows from Debian's or KDE's.
 
-Wording next to the logo: "a polish layer for KDE Plasma on Debian" or "based on
-Debian". Never the swirl, never "Debian" in a larger type than our own name.
+Wording next to the logo: "an OS based on Debian" or "based on Debian". Never the swirl, never "Debian" in a larger type than our own name.
 
 ## Debian's marks
 
