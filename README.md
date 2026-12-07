@@ -13,8 +13,9 @@
 </p>
 
 <p align="center">
-  Themes, consistency across apps, curated defaults, agent CLIs and a free-software,
-  EU-sovereign app stack on top of Debian stable with Plasma. Not a distribution.
+  An OS based on Debian stable and KDE Plasma: themes, consistency across apps, curated
+  defaults, an AI agent and a free-software, EU-sovereign app stack. It builds no
+  packages of its own.
 </p>
 
 **Status: public preview (`v0.1.0-alpha.18`).** patina installs the app stack, the AI
@@ -122,8 +123,8 @@ repository.
 
 ## What it is not
 
-- not a fork of Debian and not a distribution: every package comes from Debian's
-  archive, Flathub or an upstream installer
+- not a fork of Debian: patina is an OS based on Debian that builds no packages of its
+  own; every package comes from Debian's archive, Flathub or an upstream installer
 - not a kernel, not a package repository, not rebuilt packages: security is the base's job
 - not Hyprland-first: Plasma first; Hyprland may become an add-on later
 - not native on Apple Silicon yet: Macs run it in a virtual machine (Debian 13 for
@@ -512,6 +513,14 @@ gain Debian kernel support. There is never a separate ARM edition.
 **Can I use it on Fedora or openSUSE?** Not yet. The package manifest is base-agnostic by
 design, but other backends come only after both install paths are stable on Debian.
 
+## How patina is made
+
+patina is written by one maintainer and co-authored by Claude, Anthropic's AI, through
+Claude Code: nearly every commit says so in its `Co-Authored-By` line. The maintainer
+decides what goes in, reviews each change before it is merged and runs patina on their
+own machines; every change also passes CI on x86_64 and aarch64. The test rounds in
+[docs/test-round.md](docs/test-round.md) are run by AI testers, and that record says so.
+
 ## Credits
 
 patina owns the polish; nearly everything under it is the work of other people, and we
@@ -544,9 +553,9 @@ last slide. Someone missing? A pull request adds them.
 
 ## Contributing
 
-Theme packs are the most welcome contribution: copy `themes/_template/`, fill in the
-palette and wallpapers, open a pull request. `themes/README.md` has the details.
-Everything else: open an issue first; this is a one-maintainer side project.
+Test reports, theme packs and fixes are welcome; [CONTRIBUTING.md](CONTRIBUTING.md)
+says how, and [SECURITY.md](SECURITY.md) how to report a vulnerability. Questions and
+ideas go to [Discussions](https://github.com/patina-os/patina/discussions).
 
 ## License
 

@@ -11,8 +11,8 @@ screen's edge (Meta+Shift+A), which the user opens only when they want to see mo
 ## The machine
 
 - Debian stable (Debian 13 "trixie") with KDE Plasma 6 and patina, a layer of themes,
-  curated defaults and free apps on top of it. patina is not a distribution: every
-  package comes from Debian's archive, Flathub or an upstream installer.
+  curated defaults and free apps on top of it. patina builds no packages of its own:
+  every package comes from Debian's archive, Flathub or an upstream installer.
 - patina is a git checkout at `~/.local/share/patina`, its command is `patina`
   (`patina help`). Its state is in `~/.local/state/patina/`.
 - patina writes a few files under `/etc`, named after it (`/etc/default/grub.d/patina.cfg`
