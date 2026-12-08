@@ -175,7 +175,7 @@ start_menu:
         - patina-agent.desktop                         # the agent (an AI or the agents bundle)
         - claude-desktop.desktop
     - id: self-hosting
-      name: Self-hosting
+      name: Work                                       # id kept: the folder of an installed machine
       icon: folder-network
       apps:
         - com.nextcloud.desktopclient.nextcloud.desktop

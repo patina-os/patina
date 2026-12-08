@@ -23,7 +23,7 @@ repository, under `~/.config/patina/`, so `git pull` never clobbers them.
   or the desktop's own, and which actions' apps are pinned to it), where
   the command palette opens (the middle of the screen or the top), the start menu (a
   menu above its button, or moved to the middle of the screen's width for the grouped
-  bar, or a full-screen dashboard, its folders, AI and self-hosting,
+  bar, or a full-screen dashboard, its folders, AI and Work,
   its favourites as desktop entries, and the grain, glass, rim, selection, search field
   and bands on it and the
   other popups), all as

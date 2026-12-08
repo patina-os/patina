@@ -607,11 +607,16 @@ phone_step() {
   local page="https://kdeconnect.kde.org/download.html" choice id name kind key state host i
   local -a packages ids lines
   mapfile -t packages < <(yq eval '.phone.packages[]' "$PATINA_PATH/manifest/steps.yaml")
-  if ! command -v kdeconnect-cli > /dev/null || ! command -v qrencode > /dev/null; then
+  if ! command -v kdeconnect-cli > /dev/null; then
     pick "Your phone connects through KDE Connect, which this machine does not have yet" \
       "Install KDE Connect now · asks for your password" > /dev/null || return 0
+  fi
+  if ! command -v kdeconnect-cli > /dev/null || ! command -v qrencode > /dev/null; then
+    # With KDE Connect there, only the small tool that draws the QR code is missing.
+    command -v kdeconnect-cli > /dev/null || say "installing KDE Connect…"
     BACKEND="$(backend_file)"
-    if ! { backend_run refresh && backend_run install "${packages[@]}"; } || ! command -v kdeconnect-cli > /dev/null; then
+    if ! { backend_run refresh && backend_run install "${packages[@]}"; } > /dev/null ||
+      ! command -v kdeconnect-cli > /dev/null; then
       warn "KDE Connect could not be installed; check your network and try again"
       return 0
     fi
@@ -626,16 +631,15 @@ phone_step() {
       return 0
     fi
   fi
-  say "KDE Connect links your phone and this machine over your Wi-Fi:"
-  say "no account, no cloud. The phone needs its app, KDE Connect: scan this"
-  say "with the phone's camera (F-Droid, Google Play or the App Store), or open"
-  say "$page"
+  say "KDE Connect links your phone and this machine over your Wi-Fi: no account, no cloud. The phone needs its app, KDE Connect: scan this with the phone's camera (F-Droid, Google Play or the App Store), or open $page"
   echo
-  # Black on white whatever the theme, which a camera reads; without qrencode, the address.
-  qrencode -t ANSIUTF8 -m 1 "$page" 2> /dev/null || true
+  # Black on white whatever the theme, which a camera reads: qrencode draws in the
+  # terminal's palette colours 0 and 7, which a light theme turns round, so they are
+  # replaced by true black and white, with the quiet margin a camera needs.
+  qrencode -t ANSIUTF8 -m 2 "$page" 2> /dev/null |
+    sed 's/\x1b\[40;37;1m/\x1b[48;2;0;0;0;38;2;255;255;255m/g' || true
   echo
-  say "on an iPhone the app does less: it works only while it is open,"
-  say "and the phone's notifications do not show here"
+  say "on an iPhone the app does less: it works only while it is open, and the phone's notifications do not show here"
   host="$(awk -F= '$1 == "name" { print substr($0, 6) }' "${kdeconnect_trusted%/*}/config" 2> /dev/null || true)"
   while true; do
     pick "Open KDE Connect on the phone, on the same Wi-Fi as this machine" \
@@ -707,7 +711,7 @@ git_step() {
   local -a hint=()
   [[ -f "$HOME/.gitconfig" ]] || { mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/git" && touch "${XDG_CONFIG_HOME:-$HOME/.config}/git/config"; }
   name="$(gum input --header "Your name, as your commits show it · Ctrl+C: Back" \
-    --value "$(git config --global user.name 2> /dev/null || getent passwd "$USER" | cut -d: -f5 | cut -d, -f1)")" || return 0
+    --value "$(git config --global user.name 2> /dev/null || getent passwd "$(id -un)" | cut -d: -f5 | cut -d, -f1)")" || return 0
   # A workplace's domain, where a legend names it, as the field's hint.
   email="$(legend_value .mail.domain)"
   [[ -z "$email" ]] || hint=(--placeholder "you@$email")
@@ -717,20 +721,35 @@ git_step() {
   git config --global user.name "$name"
   git config --global user.email "$email"
   git config --global init.defaultBranch > /dev/null 2>&1 || git config --global init.defaultBranch main
-  say "git signs your commits as $name <$email>"
+  say "your commits will name you as $name <$email>"
   if [[ ! -f "$key" ]]; then
     pick "An SSH key logs you in to GitHub, Codeberg or a server without a password" \
       "Make an SSH key · with a passphrase you type next" > /dev/null || return 0
-    say "type a passphrase for the key (twice); the session's ssh-agent keeps it after its first use"
+    say "type a passphrase for the key (twice); your desktop remembers it after you first use the key, until you log out"
     mkdir -p "$HOME/.ssh"
     chmod 700 "$HOME/.ssh"
     ssh-keygen -q -t ed25519 -C "$email" -f "$key" || { warn "no key made"; return 0; }
+    # The session's ssh-agent (Debian's, started at login) keeps the key once ssh adds
+    # it, which ssh does only with AddKeysToAgent; a setting of the user's is left.
+    # It goes first, where it holds for every host, not inside a Host block of the user's.
+    if ! grep -qi '^[[:space:]]*AddKeysToAgent' "$HOME/.ssh/config" 2> /dev/null; then
+      {
+        printf '# patina: keep a key in the session'"'"'s ssh-agent once its passphrase was typed\nAddKeysToAgent yes\n\n'
+        cat "$HOME/.ssh/config" 2> /dev/null || true
+      } > "$HOME/.ssh/config.patina" && mv "$HOME/.ssh/config.patina" "$HOME/.ssh/config"
+      chmod 600 "$HOME/.ssh/config"
+    fi
   fi
   page="$(legend_value .git.keys_page)"
-  say "your public SSH key, to paste into your Git host's SSH keys page (${page:-GitHub: github.com/settings/keys}):"
+  say "your public SSH key, to paste into your git host's SSH keys page (${page:-GitHub: github.com/settings/keys}):"
   echo
   cat "$key.pub"
   echo
+  # kitty takes the clipboard from the terminal's own escape (OSC 52).
+  if [[ "${TERM:-}" == xterm-kitty ]]; then
+    printf '\e]52;c;%s\a' "$(base64 -w0 < "$key.pub")"
+    say "it is copied: paste it there with Ctrl+V"
+  fi
   gum input --header "Enter: back to the onboarding" --placeholder "" > /dev/null || true
 }
 

@@ -63,9 +63,11 @@ set_theme() {
   PATINA_BUNDLES="$(recorded_bundles | paste -sd ' ')"
   export PATINA_BUNDLES
   mode="$(current_mode)"
-  say "theme: $name ($mode) on $desktop"
-  theme_has_mode "$dir/theme.yaml" "$mode" ||
-    say "theme: $name has no $mode mode; it stays $(yq eval '.variant' "$dir/theme.yaml")"
+  if theme_has_mode "$dir/theme.yaml" "$mode"; then
+    say "theme: $name ($mode) on $desktop"
+  else
+    say "theme: $name ($(yq eval '.variant' "$dir/theme.yaml")) on $desktop; it has no $mode mode"
+  fi
   "$PATINA_PATH/desktops/terminal/apply.sh" "$dir"
   "$renderer" "$dir"
   mkdir -p "$PATINA_STATE"

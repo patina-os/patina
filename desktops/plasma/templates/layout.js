@@ -27,7 +27,7 @@ if (!grouped) {
 }
 panel.addWidget("org.kde.plasma.panelspacer");
 // The start menu (Kickoff, or the Application Dashboard for start_menu.style dashboard):
-// the patina mark as its button, the favourites first (AI and self-hosting, from
+// the patina mark as its button, the favourites first (AI and Work, from
 // kicker-extra-favoritesrc); in Kickoff as a grid of apps by their names alone, compact
 // lists, and two power buttons without captions (restart and shut down; sleep and log out
 // in a menu), as little around the apps as Kickoff's settings allow.

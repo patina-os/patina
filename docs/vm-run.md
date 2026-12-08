@@ -227,7 +227,7 @@ Log out and back in once, then:
   files, browser and terminal at the left end
 - [ ] the start menu: the patina dots as its button; it opens in the middle of the
   screen's width, as far from the left edge as from the right; the AI and
-  Self-hosting folders among the categories; the favourites are Nextcloud, Element, Euro-Office,
+  Work folders among the categories; the favourites are Nextcloud, Element, Euro-Office,
   Thunderbird, KeePassXC, kitty, Firefox ESR, Dolphin (and the agent and Claude
   Desktop with the agents bundle), and none of Plasma's others (Discover, System
   Settings); Konqueror is nowhere in the menu, and a web link opens Firefox ESR; its

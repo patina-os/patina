@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
 Name=Welcome to patina
-Comment=Nextcloud, your passwords, the AI agent, more apps, the theme and updates, beside btop
+Comment=Basic onboarding (AI, cloud, passwords, mail, phone, git), more apps, the theme and updates
 Exec="${PATINA_PATH}/bin/patina" welcome ${WELCOME_FLAG}
 Icon=patina-welcome
 Terminal=false
 Categories=System;
-Keywords=welcome;setup;nextcloud;keepassxc;passwords;ai;agent;apps;theme;update;onboarding;
+Keywords=welcome;setup;nextcloud;keepassxc;passwords;ai;agent;apps;theme;update;onboarding;mail;calendar;thunderbird;phone;kdeconnect;git;ssh;
 StartupWMClass=patina-welcome
