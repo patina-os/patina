@@ -142,11 +142,25 @@ opencode:
         "*/.local/share/kwalletd/*": deny
         "*/.local/share/keyrings/*": deny
         "/proc/*/environ": deny
+        "/proc/*/mem": deny
       external_directory:
         "*": ask
         "/etc/*": allow
         "/usr/*": allow
-        "/proc/*": allow
+        # only what a diagnosis reads there: a process's own files (its environment, the
+        # tokens a service is given) ask, since this allow overrode the read rule's deny
+        "/proc/cpuinfo": allow
+        "/proc/meminfo": allow
+        "/proc/mounts": allow
+        "/proc/swaps": allow
+        "/proc/partitions": allow
+        "/proc/loadavg": allow
+        "/proc/uptime": allow
+        "/proc/version": allow
+        "/proc/modules": allow
+        "/proc/interrupts": allow
+        "/proc/pressure/*": allow
+        "/proc/sys/*": allow
         "/sys/*": allow
         "/run/*": allow
         "/var/log/*": allow
@@ -182,7 +196,17 @@ opencode:
         "type *": allow
         "echo *": allow
         # what runs
-        "ps *": allow
+        # ps in its plain forms only: BSD's letter groups have too many spellings of e,
+        # which prints every process's environment, so any other one asks
+        "ps": allow
+        "ps -*": allow
+        "ps aux": allow
+        "ps aux *": allow
+        "ps ax": allow
+        "ps ax *": allow
+        "ps axu": allow
+        "ps auxf": allow
+        "ps auxww": allow
         "pgrep *": allow
         "top -bn1*": allow
         "systemctl status *": allow
@@ -332,15 +356,11 @@ opencode:
         "kreadconfig6 --file */* -*": ask
         "kreadconfig6 *--file *--file*": ask
         # BSD's e prints every process's environment, the tokens a service is given in
-        # it too: a word that is e or starts with it, and BSD's letter groups with an e
-        "ps e*": ask
-        "ps * e*": ask
-        "ps a*e*": ask
-        "ps x*e*": ask
-        "ps u*e*": ask
-        "ps w*e*": ask
-        # options that print a file they are given
-        "findmnt *-F*": ask
+        # it too: after a plain form, any later word with an e asks (a field list such
+        # as pid,user asks with it)
+        "ps * *e*": ask
+        # options that print a file they are given, also inside a group (-lF, -qc)
+        "findmnt *-*F*": ask
         "findmnt *--tab-file*": ask
-        "apt-cache *-c*": ask
+        "apt-cache *-*c*": ask
         "apt-cache *--config-file*": ask
