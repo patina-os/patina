@@ -9,7 +9,15 @@ PATINA_STATE="${XDG_STATE_HOME:-$HOME/.local/state}/patina"
 export PATINA_STATE
 export PATH="$HOME/.local/bin:$PATH"   # where yq and the upstream tools land
 
-say() { printf 'patina: %s\n' "$*"; }
+# On a terminal, long lines break between words at its width, indented under the text.
+say() {
+  local width
+  if [[ -t 1 ]] && width="$(tput cols 2> /dev/null)" && ((width > 30)); then
+    printf '%s\n' "$*" | fold -s -w $((width - 8)) | sed 's/ *$//; 1s/^/patina: /; 2,$s/^/        /'
+  else
+    printf 'patina: %s\n' "$*"
+  fi
+}
 warn() { printf 'patina: %s\n' "$*" >&2; }
 die() { warn "$@"; exit 1; }
 
@@ -239,10 +247,16 @@ service_permissions() {
   local reads
   reads="$(N="$2" yq eval -o=json -I=0 '.[strenv(N)].reads // []' "$PATINA_PATH/defaults/services.yaml")"
   # shellcheck disable=SC2016 # $all and $r are yq's variables
+  # A service whose rules are already there, in this order, is left where it stands, so
+  # that a second service's rules do not move it and every run finds a change.
   N="$2" READS="$reads" yq eval -o=json -I=2 '
-    .permission = ((.permission // {}) | with_entries(select(.key | test("^" + strenv(N) + "_") | not))) |
-    .permission[strenv(N) + "_*"] = "ask" |
-    . as $all | ((strenv(READS) | from_json | .[]) as $r ireduce ($all; .permission[strenv(N) + "_" + $r] = "allow"))
+    ([[strenv(N) + "_*", "ask"]] + (strenv(READS) | from_json | map([strenv(N) + "_" + ., "allow"]))) as $want |
+    ((.permission // {}) | to_entries | map(select(.key | test("^" + strenv(N) + "_"))) | map([.key, .value])) as $have |
+    if $have == $want then . else
+      .permission = ((.permission // {}) | with_entries(select(.key | test("^" + strenv(N) + "_") | not))) |
+      .permission[strenv(N) + "_*"] = "ask" |
+      . as $all | ((strenv(READS) | from_json | .[]) as $r ireduce ($all; .permission[strenv(N) + "_" + $r] = "allow"))
+    end
   ' "$1"
 }
 
@@ -300,6 +314,8 @@ keepassxc_database() {
   [[ -f "$cache" ]] || return 0
   db="$(kreadconfig6 --file "$cache" --group General --key LastActiveDatabase 2> /dev/null || true)"
   [[ -n "$db" ]] || db="$(kreadconfig6 --file "$cache" --group General --key LastOpenedDatabases 2> /dev/null || true)"
+  # While KeePassXC runs (in the tray all session) only its recent list is written.
+  [[ -n "$db" ]] || db="$(kreadconfig6 --file "$cache" --group General --key LastDatabases 2> /dev/null || true)"
   db="${db%%,*}"
   [[ -z "$db" ]] || echo "$db"
 }
@@ -914,6 +930,12 @@ tui_colors() {
   export GUM_FILTER_PLACEHOLDER_FOREGROUND="${tpl[BASE04]}"
   export GUM_FILTER_SELECTED_PREFIX_FOREGROUND="${tpl[ACCENT]}"
   export GUM_FILTER_UNSELECTED_PREFIX_FOREGROUND="${tpl[BASE04]}"
+  # The text fields (a name, an address, a key): gum's own grey and pink otherwise.
+  export GUM_INPUT_HEADER_FOREGROUND="${tpl[ACCENT]}"
+  export GUM_INPUT_PROMPT_FOREGROUND="${tpl[ACCENT_ALT]}"
+  export GUM_INPUT_CURSOR_FOREGROUND="${tpl[ACCENT_ALT]}"
+  export GUM_INPUT_PLACEHOLDER_FOREGROUND="${tpl[BASE04]}"
+  export GUM_INPUT_PLACEHOLDER="Type here"
 }
 
 # A list to pick from on a terminal, with a way back: Ctrl+C, or its last line, "← Back"

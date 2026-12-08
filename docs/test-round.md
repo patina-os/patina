@@ -13,6 +13,95 @@ rate.
 A later round reads this file (`previous` in the workflow's arguments), re-checks the
 findings still open below, and adds a section of its own above the first.
 
+## 8 December 2026: the general round
+
+### What was tested
+
+- **Software:** patina at `main` of 7 December (`609562f`, 0.1.0-alpha.18 and the
+  phone step and legend after it) and kortex 0.11.0's working tree, by Path A with
+  the bundle desktop and opencode on "Your own" API in Debian 13 containers with
+  Plasma 6.3, Nextcloud 31 and a mail server beside them.
+- **How:** the workflow's general team, six testers (onboarding, daily use, the look,
+  kortex on tasks, kortex with services, kortex's palette and panel) and a skeptic per
+  repository, all Claude Opus, in tmux at 82 columns and Plasma sessions on Xvfb.
+- **Test setup that is not a user's:** the machines' image was eight days older than
+  the code, so each tester copied the working trees in and installed them again
+  (`machine.sh up` now does that itself). The model's API refused every request
+  ("Invalid or inactive API token": the session's proxy added no key), so the
+  testers drove kortex with kortex's own mock model and a scripted one, and a server
+  that answers 429.
+- **What could not run:** the live image and the installer; a real login and seat;
+  the Nextcloud browser login and Thunderbird's wizard; a phone, a real camera on the
+  QR code; the real model.
+
+### What it found
+
+63 findings from the six testers, merged to 46; the skeptics confirmed 42, left 3
+uncertain and refuted 1 (P5: a wrong app password is caught, the tester ran the old
+preset). 5 high, 13 medium, the rest low.
+
+The main ones:
+- **P1, P2 (high)** The agent printed every process's environment, a connected
+  service's password among it, without a row: `ps` with BSD letter groups the ask list
+  missed (`ps fxe`, `ps laxe`, `ps Te`), and a read of `/proc/<pid>/environ`, which
+  `external_directory`'s `/proc/*` allowed over the read rule's deny.
+- **K1 (high)** One "Always allow: ls …" let every later `ls … >> file` write without a
+  row: opencode's session rule `ls *` beats patina's `*>*`. `.bashrc` gained a line.
+- **P3 (high)** A bare `> file`, `(cmd) > file` and `{ cmd; } > file` still write
+  without a row (opencode); the 30 November record called the subshell case fixed,
+  which does not hold.
+- **P6** With two services connected, every install and update rewrote opencode's
+  rules and stopped a running kortex.
+- **P4** A cancelled browser sign-in still said the service "is on", and doctor ok.
+- **K2** A key the provider refuses read as the bare "Invalid or inactive API token".
+- **K5, K6** A question in a conversation the user left was told nowhere and kept
+  kortex running for good; a follow-up hid the answer still on its way.
+
+### What was changed
+
+The maintainer decided K1 (kortex keeps the Always itself), P1 (only `ps`'s plain
+forms run unasked), P18 (Firefox's policy stays on every bundle) and P25 (the folder is
+Work).
+
+| Finding | Change | State |
+|---|---|---|
+| P1 | `ps` runs unasked only as `ps`, `ps -…`, `ps aux`, `ps ax` and the like; any later word with an e asks | fixed |
+| P2 | `external_directory` allows only `/proc`'s system files; `/proc/*/mem` denied too | fixed |
+| P4 | connect asks opencode's list after a browser sign-in, Ctrl+C ends the wait; doctor reports services not signed in | fixed |
+| P6 | A service's rules already in place, in order, are left where they stand | fixed, tested with two services |
+| P7 | `findmnt *-*F*` and `apt-cache *-*c*` | fixed |
+| P8, P14 | `AddKeysToAgent yes` first in `~/.ssh/config` with a new key; "your commits will name you"; the public key copied in kitty | fixed |
+| P9 | The QR code in true black and white, margin 2 | fixed, not scanned |
+| P10 | gum's text fields take the theme's colours | fixed |
+| P11 | doctor asks your own API for its models with the key | fixed |
+| P12 | `machine.sh up` installs the working trees over the image and sets USER | fixed |
+| P13 | doctor's "your setup" heading; git's name and e-mail apart | fixed |
+| P15 | `say` wraps between words; the phone step's lines joined, apt quiet | fixed |
+| P16 | help and the welcome's entry say what they do; keywords mail, phone, git … | fixed |
+| P17 | KeePassXC's recent list while it runs | fixed |
+| P19, P20 | KDE Connect named only when missing; no `$USER` | fixed |
+| P21 | `patina ai off` removes the agents' sudo timestamp | fixed |
+| P22, P24 | theme set's mode, update on no branch, a service without a preset | fixed; the install's change count stays |
+| P25 | The folder is Work (its id stays) | fixed |
+| P26 | doctor leaves the services alone while the agent is off | fixed |
+| P28 | `screenshot.sh` takes `agent-panel.png` | fixed, not run |
+| P29 | credits for gum, yq, Calamares, Plymouth, KDE Connect, KeePassXC-Browser, nextcloud-mcp-server, uv | fixed |
+| P30 | README and CLAUDE.md already agree | no change |
+| K1 | kortex never answers "always"; it keeps the user's Always (`~/.config/kortex/always`) and answers once only a single look-only command without redirect, substitution or second command | fixed |
+| K2, K7, K9, K14 | A refused key names the provider with the login row; short, steady retry rows with the host; service display names | fixed |
+| K3, K4, K13 | grep rows show the folder; reading a denied path or `/proc/*/environ` shows passwords and keys; a download run at once says so | fixed |
+| K5, K10, K15 | Questions in conversations left are notified; an overtaken request is followed; no "working" while a step waits | fixed |
+| K6, K8 | The answer on its way stays with a follow-up; a busy agent waits a minute | fixed; K8 not reproduced |
+| K11, K12, K16 | Inline code in the accent; more verbs and five words read as a request; a Deny first | fixed; K11 not seen in KRunner |
+
+### Still open
+
+- P3 and P23 (redirects, pipelines) wait for opencode, as before.
+- P18 on the minimal bundle stays by decision; P27 (palette contrast, one tester's
+  measurement) was not checked.
+- The test round needs a key the proxy adds for the model's API, or the next round
+  tests kortex with a stand-in model again.
+
 ## 2 December 2026: the legend
 
 ### What was tested
@@ -85,7 +174,7 @@ The main ones:
   up between its import and the legend turning it off.
 - `patina ai connect` says a service "is on" after its sign-in was cancelled (seen with
   Linear, also without a legend), and opencode's sign-in stopped answering Ctrl+C after
-  some minutes.
+  some minutes (fixed on 8 December).
 
 ## 30 November 2026
 
@@ -127,7 +216,7 @@ low. The skeptics confirmed 44, left 12 uncertain (P8, P12, P13, P19 to P22, P25
 P40, P43, P44) and refuted none. Seven are findings of the last round still there.
 
 What held:
-- From the last round: the subshell's redirect now asks.
+- From the last round: the subshell's redirect now asks (not so in the round of 8 December, P3).
 - The welcome's cloud step logged in, synced in 20 s and named the account at its
   next start.
 - KeePassXC opened the synced database and again at its next start.

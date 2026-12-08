@@ -20,6 +20,8 @@ dbus-run-session and dbus-send. No display or login is needed. Writes into <dir>
   command-palette.png  KRunner on the agent's answer to PATINA_SHOT_ASK, through
                        kortex, on the empty desktop; only when PATINA_SHOT_ASK is set
                        and kortex installed
+  agent-panel.png      the panel docked at the screen's right edge on that
+                       conversation, as Show every step opens it; with it
   start-menu.png       the start menu, open as Meta opens it, in the light mode (the
                        mode the desktop had is set again afterwards)
 Environment:
@@ -194,6 +196,14 @@ session() {
     fi
     pkill -u "$(id -u)" -x krunner || true
     sleep 2
+    # The panel, docked at the screen's right edge on the same conversation: what the
+    # palette's Show every step opens (its match id "steps").
+    dbus-send --session --print-reply --reply-timeout=30000 --dest="$kortex" /runner \
+      org.kde.krunner1.Run "string:steps" string: > /dev/null || true
+    sleep 10
+    grab "$dir" agent-panel
+    pkill -u "$(id -u)" -f "class $kortex" || true
+    sleep 2
   fi
 
   # The start menu in the light mode, opened as Meta opens it; then the mode the desktop
@@ -250,7 +260,7 @@ export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
 # Qt wants a UTF-8 locale and warns at every start of one of its tools without one; a
 # container sets none (C). A machine's own UTF-8 locale stays.
 [[ "$(locale charmap 2> /dev/null)" == UTF-8 ]] || export LANG=C.UTF-8
-rm -f "$dir/start-menu.png" "$dir/desktop.png" "$dir/welcome.png" "$dir/command-palette.png"
+rm -f "$dir/start-menu.png" "$dir/desktop.png" "$dir/welcome.png" "$dir/command-palette.png" "$dir/agent-panel.png"
 log="$dir/session.log"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

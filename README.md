@@ -291,7 +291,7 @@ screens: true black, neon green as the accent and violet as the second colour, a
 Google DeepMind visualisation from Pexels as the wallpaper (a white one of the same
 series in the light mode) and a contour map that glows green to violet as the second.
 Every app's icon is a monochrome glyph in the text colour, the folders are green, the
-start menu (the patina mark, AI and self-hosting first) is glass the wallpaper glows
+start menu (the patina mark, AI and Work first) is glass the wallpaper glows
 through, its category icons green, and it and the other popups carry a slight grain. It is
 dark by default; `patina theme mode light` switches it to its light palette and
 `patina theme mode dark` back. The mark is text, a summit shaded with the letters of

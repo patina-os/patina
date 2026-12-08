@@ -42,6 +42,46 @@ All notable changes to patina are documented here. The format follows
   co-authored by Claude.
 - `CONTRIBUTING.md` says how to help, `SECURITY.md` how to report a vulnerability
   privately.
+- The start menu's folder for Nextcloud, Element, Euro-Office, Thunderbird and
+  KeePassXC is called Work, in place of Self-hosting.
+- `patina doctor` checks your own API: it says when it refuses the agent's key or no
+  longer offers its model, and when a connected service is not signed in. Its checks
+  of your cloud, passwords and git have a heading of their own, and git's name and
+  e-mail are checked apart. It no longer starts the agent's services while the agent
+  is off.
+- The welcome's git step adds the SSH key to the session's ssh-agent after its
+  passphrase was typed once (`AddKeysToAgent` in `~/.ssh/config`, unless you set it),
+  copies the public key in kitty, and no longer says git "signs" commits.
+- Messages wrap between words at the terminal's width; the text fields take the
+  theme's colours.
+- `patina credits` names gum, the Go yq, Calamares, Plymouth, KDE Connect,
+  KeePassXC-Browser, nextcloud-mcp-server and uv.
+- The desktop workflow's screenshots include the agent's panel, docked at the right
+  edge.
+
+### Fixed
+
+After the test round of 8 December 2026 (`docs/test-round.md`):
+
+- The agent could print every process's environment, a service's password among it,
+  without asking: `ps` with BSD letter groups (`ps fxe`, `ps laxe`, `ps Te`) and a read
+  of `/proc/<pid>/environ`. Only `ps`'s plain forms and a list of `/proc`'s system files
+  still run without a question. `findmnt -lF` and `apt-cache -qc`, which print a file
+  they are given, ask too.
+- With two services connected, every install and update rewrote opencode's rules and
+  stopped a running kortex.
+- `patina ai connect` said a service is on after its browser sign-in was cancelled,
+  and Ctrl+C did not stop the wait.
+- `patina ai off` leaves no shared sudo timestamp for the agents behind.
+- The phone step's QR code is black on white in the light mode too, with the margin a
+  camera needs; it no longer says KDE Connect is missing when only the QR tool is, and
+  installs quietly.
+- KeePassXC's database shows in the welcome and doctor while KeePassXC still runs.
+- `patina theme set` names the mode a theme gets in its first line, `patina update`
+  says when the checkout is on no branch, and the install says that a service without
+  a preset asks for every tool.
+- `patina help` and the welcome's start menu entry describe what the welcome and
+  doctor do now; the welcome is found by mail, phone, git and the like.
 
 ## [0.1.0-alpha.18] - 2026-12-01
 

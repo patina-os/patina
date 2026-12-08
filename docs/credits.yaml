@@ -16,8 +16,16 @@ groups:
         url: https://www.debian.org
       - name: KDE
         by: the KDE community
-        for: Plasma, KRunner, Dolphin, Okular, Gwenview and Haruna
+        for: Plasma, KRunner, Dolphin, Okular, Gwenview, Haruna and KDE Connect
         url: https://kde.org
+      - name: Calamares
+        by: the Calamares team
+        for: the installer
+        url: https://calamares.io
+      - name: Plymouth
+        by: the Plymouth developers at freedesktop.org
+        for: the boot splash
+        url: https://gitlab.freedesktop.org/plymouth/plymouth
 
   - title: The apps
     entries:
@@ -47,7 +55,7 @@ groups:
         url: https://element.io
       - name: KeePassXC
         by: the KeePassXC team
-        for: passwords
+        for: passwords, and KeePassXC-Browser for Firefox
         url: https://keepassxc.org
       - name: kitty
         for: the terminal
@@ -85,6 +93,14 @@ groups:
 
   - title: The terminal
     entries:
+      - name: gum
+        by: Charm
+        for: every question patina asks in the terminal
+        url: https://github.com/charmbracelet/gum
+      - name: yq
+        by: Mike Farah
+        for: reading patina's data files
+        url: https://github.com/mikefarah/yq
       - name: fish
         url: https://fishshell.com
       - name: starship
@@ -126,6 +142,14 @@ groups:
         by: the Ollama team
         for: running the agent's model on this machine
         url: https://ollama.com
+      - name: nextcloud-mcp-server
+        by: Chris Coutinho
+        for: the agent's Nextcloud service
+        url: https://github.com/cbcoutinho/nextcloud-mcp-server
+      - name: uv
+        by: Astral
+        for: fetching and running the Nextcloud service
+        url: https://github.com/astral-sh/uv
       - name: Anthropic
         for: Claude, which helped write patina, and Claude Code and Claude Desktop
         url: https://www.anthropic.com

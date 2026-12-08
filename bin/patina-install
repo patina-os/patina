@@ -753,7 +753,11 @@ service_rules() {
   for name in $(yq eval -r '.mcp // {} | keys | .[]' "$file" 2> /dev/null); do
     tmp="$(mktemp)"
     if service_permissions "$file" "$name" > "$tmp" 2> /dev/null && ! cmp -s "$tmp" "$file"; then
-      say "opencode: the tools of $name ask before they change something"
+      if N="$name" yq eval -e 'has(strenv(N))' "$PATINA_PATH/defaults/services.yaml" > /dev/null 2>&1; then
+        say "opencode: the tools of $name ask before they change something"
+      else
+        say "opencode: every tool of $name asks first, since patina has no preset that says which only read"
+      fi
       cp "$tmp" "$file"
       changed
       pkill -TERM -u "$(id -u)" -f kortex/kortex.py || true

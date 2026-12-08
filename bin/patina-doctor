@@ -98,18 +98,47 @@ check_services() {
   # opencode starts each service to list it, so one that cannot start (offline, a
   # server that cannot be fetched, a token refused) says failed there; the agent then
   # works without it.
-  local out failed=""
+  local out failed="" unsigned=""
   if command -v opencode > /dev/null &&
     out="$(timeout 90 opencode mcp list 2> /dev/null | sed 's/\x1b\[[0-9;]*m//g')"; then
     for name in $names; do
       grep -q " $name failed" <<< "$out" && failed+=" $name"
+      grep -q " $name needs auth" <<< "$out" && unsigned+=" $name"
     done
   fi
-  if [[ -n "$failed" ]]; then
+  [[ -z "$failed" ]] ||
     bad "services that do not start, so the agent works without them:$failed (check your network, then patina ai connect <service>)"
+  [[ -z "$unsigned" ]] ||
+    bad "services not signed in, so the agent works without them:$unsigned (patina ai connect <service>)"
+  [[ -n "$failed$unsigned" ]] || ok "services: $names"
+}
+
+# Your own API, which can refuse a key that was right at the login or drop the model
+# the agent uses: one request for its list of models, the key on curl's standard input.
+check_endpoint() {
+  local url model key="" body code
+  url="$(yq eval '.url // ""' "$PATINA_STATE/ai-endpoint.yaml" 2> /dev/null || true)"
+  model="$(yq eval '.model // ""' "$PATINA_STATE/ai-endpoint.yaml" 2> /dev/null || true)"
+  [[ -n "$url" ]] || return 0
+  if [[ "$1" == hermes ]]; then
+    key="$(sed -n 's/^PATINA_CUSTOM_API_KEY=//p' "${HERMES_HOME:-$HOME/.hermes}/.env" 2> /dev/null | head -n 1)"
   else
-    ok "services: $names"
+    key="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/patina/ai/custom.key" 2> /dev/null || true)"
   fi
+  [[ "$key" != none ]] || key=""
+  body="$(mktemp)"
+  code="$(printf '%s\n' "${key:+Authorization: Bearer $key}" |
+    curl -sS -m 15 -o "$body" -w '%{http_code}' -H @- "$url/models" 2> /dev/null || true)"
+  case "$code" in
+    401 | 403) bad "your own API ($url) refuses the agent's key, so the agent stops at once: patina ai login" ;;
+    2??)
+      if [[ -n "$model" ]] && ! M="$model" yq -p json eval -e '.data[] | select(.id == strenv(M))' "$body" > /dev/null 2>&1; then
+        bad "your own API ($url) no longer offers $model, so the agent stops at once: patina ai login picks another"
+      fi
+      ;;
+    *) bad "your own API ($url) does not answer (HTTP ${code:-000}), so the agent cannot work; check your network" ;;
+  esac
+  rm -f "$body"
 }
 
 check_state() {
@@ -122,11 +151,14 @@ check_state() {
     agent="$(cat "$PATINA_STATE/ai-agent" 2> /dev/null || echo opencode)"
     [[ "$ai" != cloud ]] || ai="cloud, $(provider_name "$provider")"
     [[ -z "$ai" || "$ai" == none ]] || ai="$agent, $ai"
-    [[ -z "$ai" ]] || ok "ai agent: $ai"
+    [[ -z "$ai" ]] || ok "AI agent: $ai"
     if [[ "$ai" == *", cloud, "* ]] && ! ai_logged_in "$agent" "$provider"; then
       note "the agent is not logged in to its provider yet: patina ai login"
+    elif [[ "$ai" == *", cloud, "* && "$(provider_login "$provider")" == endpoint ]]; then
+      check_endpoint "$agent"
     fi
-    ! check_agent_file || check_services
+    # opencode starts each service to list it: not while the agent is off.
+    [[ -z "$ai" || "$ai" == none ]] || ! check_agent_file || check_services
   else
     bad "no install recorded in $PATINA_STATE (run patina install)"
   fi
@@ -135,7 +167,7 @@ check_state() {
   if [[ "$pending" -eq 0 ]]; then
     ok "no pending migration"
   else
-    bad "$pending pending migration(s): run patina update, in the desktop's terminal for one that changes the desktop"
+    bad "pending migrations: $pending; run patina update, in the desktop's terminal for one that changes the desktop"
   fi
 }
 
@@ -216,7 +248,8 @@ check_sources() {
 # What a work day rests on, as far as it is set up: the Nextcloud client's server and
 # whether the client runs, KeePassXC's database, and git's name and e-mail.
 check_work() {
-  local host db
+  local host db name email
+  echo "your setup"
   host="$(nextcloud_values url)"
   host="${host%%$'\n'*}"
   if [[ -n "$host" ]]; then
@@ -234,8 +267,18 @@ check_work() {
   elif [[ -n "$db" ]]; then
     ok "passwords: ${db/#"$HOME"/\~}"
   fi
-  if command -v git > /dev/null && [[ -z "$(git config --global user.email 2> /dev/null)" ]]; then
-    note "git has no name and e-mail for your commits yet: patina welcome, Basic onboarding, git"
+  if command -v git > /dev/null; then
+    name="$(git config --global user.name 2> /dev/null || true)"
+    email="$(git config --global user.email 2> /dev/null || true)"
+    if [[ -z "$name" && -z "$email" ]]; then
+      note "git has no name and e-mail for your commits yet: patina welcome, Basic onboarding, git"
+    elif [[ -z "$name" ]]; then
+      note "git has no name for your commits, so a commit stops: patina welcome, Basic onboarding, git"
+    elif [[ -z "$email" ]]; then
+      note "git has no e-mail for your commits yet: patina welcome, Basic onboarding, git"
+    else
+      ok "git: $name <$email>"
+    fi
   fi
 }
 

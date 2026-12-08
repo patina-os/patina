@@ -478,6 +478,22 @@ off() {
     fi
   done
   say "ai: none"
+  # The system files only the AI bundles name (the agents' shared sudo timestamp) go
+  # now, as the next install would remove them; only what patina wrote, as there.
+  local f dest
+  local -a held unwanted
+  mapfile -t held < <(recorded_bundles)
+  mapfile -t unwanted < <(system_unwanted "${held[@]}")
+  for f in "${unwanted[@]}"; do
+    [[ -n "$f" ]] || continue
+    dest="/etc/$f"
+    if [[ -f "$PATINA_STATE/system$dest.sha256" ]] ||
+      { [[ "$dest" != /etc/sudoers.d/* ]] && cmp -s "$PATINA_PATH/defaults/system/$f" "$dest"; }; then
+      say "system: removing $dest (no bundle of this machine names it)"
+      BACKEND="$(backend_file)" backend_run system.remove "$dest" || continue
+      rm -f "$PATINA_STATE/system$dest.sha256"
+    fi
+  done
   if theme="$(current_theme)"; then
     "$PATINA_PATH/bin/patina-theme" set "$theme"
   fi
@@ -615,10 +631,21 @@ connect() {
     service_rules "$name"
     if [[ "$sign_in" == browser ]]; then
       say "ai: sign in to $name in the browser; opencode keeps the sign-in, patina never sees it"
-      if opencode mcp auth "$name"; then
-        say "ai: $name is on for opencode"
+      say "ai: Ctrl+C stops waiting for the sign-in"
+      # In the background so that Ctrl+C reaches the trap: opencode, waiting for the
+      # browser, does not stop at it, and its exit status does not say whether the
+      # sign-in happened, so opencode's own list is asked afterwards.
+      local pid list
+      opencode mcp auth "$name" < /dev/tty &
+      pid=$!
+      trap 'kill -TERM "$pid" 2> /dev/null' INT
+      wait "$pid" || wait "$pid" 2> /dev/null || true
+      trap - INT
+      list="$(opencode mcp list 2> /dev/null | sed 's/\x1b\[[0-9;]*m//g')" || true
+      if grep -q " $name needs auth" <<< "$list"; then
+        say "ai: $name is set up for opencode but not signed in; later: patina ai connect $name"
       else
-        say "ai: $name is set up for opencode but not signed in; later: opencode mcp auth $name"
+        say "ai: $name is on for opencode"
       fi
       # A running agent took the service before the sign-in and would keep it unsigned.
       pkill -TERM -u "$(id -u)" -f kortex/kortex.py || true

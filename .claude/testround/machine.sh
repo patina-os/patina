@@ -13,8 +13,9 @@ usage: machine.sh image [--rebuild]   build patina-tr:latest (once; --rebuild an
 
 Runs on the host with Docker. The image is Path A from the checkouts beside this one:
 PATINA_SRC (default: this repository) is copied to ~/.local/share/patina and
-KORTEX_SRC (default: ../kortex beside it) is installed over the pinned release, so a
-round tests the working tree. The agent is opencode with "Your own" API:
+KORTEX_SRC (default: ../kortex beside it) is installed over the pinned release; each
+\`up\` copies and installs both again, so a round tests the working tree even on an
+older image. The agent is opencode with "Your own" API:
 TR_API_URL (default https://api.franconia.ai/v1) and TR_API_MODEL (default
 "Qwen 3.8 27B"); the key file holds a placeholder, since the session's proxy adds the
 real key. Each machine shares the host's network, so the proxy and its CA are used.
@@ -146,17 +147,25 @@ case "$cmd" in
     docker exec "tr-$2" bash -c 'umask 022; update-ca-certificates > /dev/null 2>&1; mkdir -p /run/dbus; rm -f /run/dbus/pid; dbus-daemon --system --fork'
     # The README's last step of Path A, by hand: patina on PATH.
     docker exec -u patina "tr-$2" ln -sf /home/patina/.local/share/patina/bin/patina /home/patina/.local/bin/patina
-    echo "machine.sh: tr-$2 up"
+    # The image may be days older than the working trees: they are copied in again and
+    # installed over it, with today's model, so a round tests what it reads.
+    docker exec -u patina -e HOME=/home/patina -e USER=patina "tr-$2" bash -c "umask 022
+      rsync -a --delete --exclude .claude /src/patina/ ~/.local/share/patina/
+      printf 'url: \"%s\"\nmodel: \"%s\"\n' '$api_url' '$api_model' > ~/.local/state/patina/ai-endpoint.yaml
+      cd ~/.local/share/patina && bin/patina install --unattended > /tmp/tr-install.log 2>&1 ||
+        { echo 'machine.sh: patina install failed, /tmp/tr-install.log' >&2; exit 1; }
+      rm -rf ~/kortex-src && cp -r /src/kortex ~/kortex-src && cd ~/kortex-src && ./install.sh > /tmp/tr-kortex.log 2>&1"
+    echo "machine.sh: tr-$2 up, with the working trees installed"
     ;;
   sh)
     [[ -n "${2:-}" ]] || { usage; exit 2; }
     name="$2"
     shift 2
     if (($#)); then
-      docker exec -i -u patina -w /home/patina -e HOME=/home/patina \
+      docker exec -i -u patina -w /home/patina -e HOME=/home/patina -e USER=patina \
         -e PATH=/home/patina/.local/bin:/usr/local/bin:/usr/bin:/bin "tr-$name" bash -lc "umask 022; export PATH=\"\$HOME/.local/bin:\$PATH\"; $*"
     else
-      docker exec -it -u patina -w /home/patina -e HOME=/home/patina "tr-$name" bash -lc 'umask 022; exec bash -l'
+      docker exec -it -u patina -w /home/patina -e HOME=/home/patina -e USER=patina "tr-$name" bash -lc 'umask 022; exec bash -l'
     fi
     ;;
   down)

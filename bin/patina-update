@@ -23,7 +23,12 @@ git -C "$PATINA_PATH" rev-parse --is-inside-work-tree > /dev/null 2>&1 ||
 if [[ -n "$(git -C "$PATINA_PATH" status --porcelain)" ]]; then
   warn "the checkout has local changes; the pull keeps them if it can"
 fi
-say "pulling $(git -C "$PATINA_PATH" rev-parse --abbrev-ref HEAD) in $PATINA_PATH"
+branch="$(git -C "$PATINA_PATH" rev-parse --abbrev-ref HEAD)"
+if [[ "$branch" == HEAD ]]; then
+  say "pulling in $PATINA_PATH (the checkout is not on a branch)"
+else
+  say "pulling $branch in $PATINA_PATH"
+fi
 # The fetch first, so a network or a remote that is down is told apart from a change
 # of the user's that the merge refuses.
 if ! git -C "$PATINA_PATH" fetch --quiet; then
