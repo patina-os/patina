@@ -13,9 +13,9 @@
 </p>
 
 <p align="center">
-  An OS based on Debian stable and KDE Plasma: themes, consistency across apps, curated
-  defaults, an AI agent and a free-software, EU-sovereign app stack. It builds no
-  packages of its own.
+  A free, European desktop OS: an AI assistant in the command palette, a guided first
+  day, one design from the boot menu to the desktop, and free-software apps from
+  Europe. Based on Debian stable and KDE Plasma; it builds no packages of its own.
 </p>
 
 **Status: public preview (`v0.1.0-alpha.18`).** patina installs the app stack, the AI
@@ -109,12 +109,28 @@ alone, and the small patina mark as the user's picture while it is Debian's.
 
 ## What it is
 
-patina takes a stock Debian with Plasma and finishes it: one consistent theme across
-Plasma, terminal and editors, sane defaults, the apps a privacy-minded developer in the
-EU wants, an AI agent that answers, changes settings when you say yes, writes code and
-works on your servers (opencode, with a model on your machine or from a cloud provider
-you pick), right in the command palette through kortex, and the agent tools (Claude Code, Codex CLI, opencode, Claude Desktop,
-Ollama for local models) installed the way their upstreams intend.
+A free, European desktop OS, built around four things:
+
+- **An AI assistant in the command palette.** Meta+A and what you want in plain words:
+  [kortex](#the-agent-in-the-command-palette) hands it to a free agent (opencode or
+  Hermes Agent), which finds the cause, fixes it or sets it up, writes code and works on
+  your servers. opencode asks before every change, Hermes before what it counts as
+  dangerous. Its model runs on your machine or comes from a cloud provider you pick,
+  European ones first; the agent is off until you turn it on.
+- **A guided first day.** patina's welcome sets up the machine for work, one step at a
+  time: your cloud (Nextcloud), your passwords (KeePassXC), mail, git and an SSH key,
+  your phone, or all of it from your workplace's setup file.
+- **One design from the boot menu to the desktop.** aurora, true black with neon green
+  and a light mode, runs through the boot menu, the installer, the boot splash, the
+  login screen, the desktop, the terminal and the editors.
+- **European, free-software apps by default.** The Nextcloud client, Euro-Office,
+  Thunderbird, Element, KeePassXC and Firefox ESR with its telemetry off. No US cloud
+  service and nothing proprietary is a default; the proprietary agent tools (Claude
+  Code, Codex CLI, Claude Desktop) are an opt-in bundle, installed the way their
+  upstreams intend.
+
+Under it is a stock Debian 13 with KDE Plasma, curated defaults and system tuning;
+patina builds no packages of its own.
 
 It is inspired by [Omarchy](https://omarchy.org): the polish, the themes, the quick
 branded boot-to-finished-desktop install, and the `git pull` plus migrations update
