@@ -29,6 +29,13 @@ All notable changes to patina are documented here. The format follows
 
 ### Changed
 
+- kortex 0.12.0, the fixes of the test round of 8 December: an "Always allow" is kept
+  by kortex and never covers a step with a redirect, a substitution or a second
+  command (one let `ls … >> ~/.bashrc` run unasked); reading a key, a token or another
+  program's environment says it shows passwords and keys; a key the provider refuses
+  names it with the login; a question in a conversation you left is notified; a
+  follow-up no longer hides the answer on its way; a Deny is said first; and a request
+  sent while opencode is busy (a minute after an install) is held, not lost.
 - The README and the roadmap call patina a public preview in place of "alpha, for
   testers", lead with what was tested, an HP EliteBook and Try patina for Windows
   among it, and name what is not proven yet. The version numbers keep their `alpha`
