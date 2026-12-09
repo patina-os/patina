@@ -5,7 +5,7 @@
 # theme and the standard fonts, every colour from the default theme's palette
 # (desktops/ renders the same palette for the desktop). `assets.sh <build-dir>` where
 # <build-dir>/config is a copy of iso/live/config; build.sh calls it before lb, the smoke
-# test runs it on its own. Needs yq, rsvg-convert, git, fc-match, grub-mkfont and the
+# test runs it on its own. Needs yq, rsvg-convert, dwebp, git, fc-match, grub-mkfont and the
 # fonts of defaults/settings.yaml; no root.
 set -euo pipefail
 
@@ -14,7 +14,7 @@ repo="$(cd "$here/../.." && pwd)"
 out="${1:?usage: assets.sh <build-dir>}"
 config="$out/config"
 [[ -d "$config/includes.chroot" ]] || { echo "assets.sh: $config is not a copy of iso/live/config" >&2; exit 64; }
-for tool in yq rsvg-convert git fc-match grub-mkfont; do
+for tool in yq rsvg-convert dwebp git fc-match grub-mkfont; do
   command -v "$tool" > /dev/null || { echo "assets.sh: $tool missing" >&2; exit 69; }
 done
 
@@ -85,10 +85,11 @@ for icon in "$templates"/calamares/icons/*.svg; do
 done
 compose calamares/wallpaper.svg "$branding/wallpaper.png"
 # The slides: a tour of patina on one ground, with the desktop workflow's screenshots
-# (docs/screenshots/, refreshed every release), so they show the desktop as it is.
+# (docs/screenshots/, refreshed every release), so they show the desktop as it is. They
+# are WebP, decoded to PNG for rsvg-convert.
 compose calamares/slide-ground.svg "$tmp/ground.png"
-cp "$repo/docs/screenshots/desktop-amd64.png" "$tmp/desktop.png"
-cp "$repo/docs/screenshots/command-palette-amd64.png" "$tmp/palette.png"
+dwebp -quiet "$repo/docs/screenshots/desktop-amd64.webp" -o "$tmp/desktop.png"
+dwebp -quiet "$repo/docs/screenshots/command-palette-amd64.webp" -o "$tmp/palette.png"
 for n in 1 2 3 4 5; do
   compose "calamares/slide-$n.svg" "$branding/slide-$n.png" "${slide_size[@]}"
 done

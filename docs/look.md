@@ -5,7 +5,7 @@ Plasma splash, Plasma, Konsole, kitty, GTK and Flatpak apps, the install questio
 terminal greeting and the terminal's tools (btop, neovim, bat, fzf, lazygit, eza,
 starship).
 
-![The patina start menu in the light mode](screenshots/start-menu-amd64.png)
+![The patina start menu in the light mode](screenshots/start-menu-amd64.webp)
 
 ## aurora, the default
 
