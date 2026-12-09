@@ -29,6 +29,9 @@ All notable changes to patina are documented here. The format follows
 
 ### Changed
 
+- The README's screenshots are WebP at quality 85: 1.8 MB in place of 11.7 MB, so the
+  page loads fast. The `desktop` and `iso` workflows encode them beside the PNGs they
+  take, and the image build decodes the two on the installer's slides with `dwebp`.
 - The README is short: the downloads first (both ISOs and TryPatina.exe, with their
   versions), then why patina, the agent, install and how to report. The details moved
   to `docs/ai-agent.md`, `docs/welcome.md`, `docs/look.md`, `docs/apps.md` and

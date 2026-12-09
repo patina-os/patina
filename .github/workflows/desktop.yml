@@ -6,7 +6,8 @@ name: desktop
 # the theme inside it and grabs kitty with the greeting, patina's welcome as a first
 # login opens it, KRunner on the agent's answer through kortex, and the start menu in
 # the light mode. The pictures are uploaded as an
-# artifact; the ones under docs/screenshots/ are copied from there, never edited. amd64
+# artifact, as PNG and as WebP at quality 85; the WebP under docs/screenshots/ are
+# copied from there, never edited. amd64
 # only: the smoke workflow proves the layer on arm64 as well, and the desktop looks the
 # same.
 
@@ -48,12 +49,13 @@ jobs:
         # Plasma as Debian ships it (the X11 session and its window manager) with the
         # apps the bar pins (Dolphin, Firefox), the virtual framebuffer and Mesa's
         # software renderer a session needs without a GPU or a login manager, scrot
-        # for the grab and xdotool to move the pointer out of the pictures. git and curl
+        # for the grab, xdotool to move the pointer out of the pictures and webp's cwebp
+        # to encode them for docs/screenshots/. git and curl
         # are what the README asks for; sudo is the user's way to apt.
         run: |
           apt-get update -q
           DEBIAN_FRONTEND=noninteractive apt-get install -y -q \
-            plasma-desktop plasma-workspace kwin-x11 xvfb scrot xdotool \
+            plasma-desktop plasma-workspace kwin-x11 xvfb scrot xdotool webp \
             dolphin firefox-esr dbus libgl1-mesa-dri libegl-mesa0 \
             git ca-certificates curl sudo
       - uses: actions/checkout@v5
@@ -111,6 +113,13 @@ jobs:
           ' /home/patina/.config/opencode/opencode.json
           sudo -u patina -H env PATINA_SHOT_ASK='install photocraft' \
             desktops/plasma/screenshot.sh /home/patina/shots
+      - name: Encode the screenshots as WebP for docs/screenshots/
+        # A fifth of the PNGs' size at quality 85, the text as sharp to the eye.
+        if: always()
+        run: |
+          for f in /home/patina/shots/*.png; do
+            [[ -e "$f" ]] && cwebp -quiet -q 85 -m 6 "$f" -o "${f%.png}.webp"
+          done
       - name: Keep the screenshots and the session's log
         if: always()
         uses: actions/upload-artifact@v7

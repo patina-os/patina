@@ -243,7 +243,7 @@ draft until the manual install check has passed.
 To build by hand on a Debian machine of the target architecture:
 
 ```sh
-sudo apt-get install live-build debootstrap librsvg2-bin fonts-adobe-sourcesans3 \
+sudo apt-get install live-build debootstrap librsvg2-bin webp fonts-adobe-sourcesans3 \
   fonts-jetbrains-mono fonts-sora
 sudo iso/live/build.sh amd64            # writes iso/build/live/patina-amd64.hybrid.iso
 sudo iso/live/build.sh arm64            # on an arm64 machine
@@ -335,7 +335,7 @@ build and boot test on the runner itself, for KVM.
   chunk) and the seven slides; at first boot the
   mark on tty1 and the questions; then the login screen with the theme's wallpaper,
   the splash with the wordmark and the accent line, and the desktop in Source Sans 3
-  and JetBrains Mono, as `docs/screenshots/desktop-amd64.png` shows it.
+  and JetBrains Mono, as `docs/screenshots/desktop-amd64.webp` shows it.
 - Automated, for Try patina's disk image: `test/disk-test.sh` boots it as the launcher
   does (UEFI, shim and GRUB from the disk, an NVMe disk over it, the product name
   `Try patina`) with an answered setup and waits for the account step to report on the
@@ -353,11 +353,12 @@ build and boot test on the runner itself, for KVM.
 
 ## Screenshots
 
-`docs/screenshots/` holds the screenshots the README shows: the installer screen is
-the boot test's own screenshot, copied from the `boot-test-amd64` artifact of the `iso`
-workflow run that built the release; the desktop, the start menu and the command
-palette are the `desktop` workflow's, copied from its `desktop-amd64` artifact with
-`-amd64` added to their names (Path A in a Debian 13 container, then
+`docs/screenshots/` holds the screenshots the README shows, as WebP at quality 85,
+which the workflows encode beside each PNG (a fifth of the size, the text as sharp to
+the eye): the installer screen is the boot test's own screenshot, copied from the
+`boot-test-amd64` artifact of the `iso` workflow run that built the release; the
+desktop, the start menu and the command palette are the `desktop` workflow's, copied
+from its `desktop-amd64` artifact with `-amd64` added to their names (Path A in a Debian 13 container, then
 `desktops/plasma/screenshot.sh`: a Plasma X11 session on a virtual framebuffer with
 the start menu open, kitty and the greeting, then KRunner on kortex's answer from a
 scripted model). They are the one generated thing committed, refreshed for every

@@ -36,8 +36,8 @@ All files: [patina releases](https://github.com/patina-os/patina/releases) ·
 > and an update from one release to the next. The installer wipes the disk you pick.
 
 <p align="center">
-  <img src="docs/screenshots/desktop-amd64.png" alt="The patina desktop with the aurora theme" width="49%">
-  <img src="docs/screenshots/command-palette-amd64.png" alt="kortex in the command palette: the agent asks before it installs the artcraft bundle" width="49%">
+  <img src="docs/screenshots/desktop-amd64.webp" alt="The patina desktop with the aurora theme" width="49%">
+  <img src="docs/screenshots/command-palette-amd64.webp" alt="kortex in the command palette: the agent asks before it installs the artcraft bundle" width="49%">
 </p>
 
 ## Why patina
@@ -157,8 +157,8 @@ Apple Silicon Macs: Debian 13 for arm64 in UTM, then Path A.
 ## More screenshots
 
 <p align="center">
-  <img src="docs/screenshots/installer-amd64.png" alt="The patina installer's welcome page" width="49%">
-  <img src="docs/screenshots/start-menu-amd64.png" alt="The patina start menu in the light mode" width="49%">
+  <img src="docs/screenshots/installer-amd64.webp" alt="The patina installer's welcome page" width="49%">
+  <img src="docs/screenshots/start-menu-amd64.webp" alt="The patina start menu in the light mode" width="49%">
 </p>
 
 The installer and the start menu in light mode. Every screenshot is taken by CI, never

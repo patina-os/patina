@@ -349,7 +349,8 @@ for, on anything with Plasma installed; the `desktop` workflow runs it in a Debi
 container after `patina install` with the cloud agent, opencode pointed at kortex's
 scripted demo model and `PATINA_SHOT_ASK` set to `install photocraft`, and
 `docs/screenshots/` keeps its pictures, copied from the workflow's artifact unchanged
-(`desktop-amd64.png`, `start-menu-amd64.png`, `command-palette-amd64.png`).
+as the WebP the workflow encodes beside each PNG (`desktop-amd64.webp`,
+`start-menu-amd64.webp`, `command-palette-amd64.webp`).
 `PATINA_SHOT_SIZE` sets the screen (1920x1080 by default); the session's output lands
 in `<dir>/session.log`. The screen locker's timeout is off for the run, and a grab
 that shows the lock screen fails it, as does a `patina theme set` or `theme mode`

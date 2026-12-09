@@ -45,11 +45,12 @@ jobs:
         # depends on it), which the theme renderer writes settings with, and Breeze's
         # desktop theme (plasma-desktoptheme), whose popups the renderer grains; a PC
         # that boots with GRUB has grub-common, whose grub-mkfont draws the boot menu's
-        # font.
+        # font. webp's dwebp decodes the screenshots on the installer's slides, which
+        # the image's assets render from.
         run: |
           apt-get update -q
           apt-get install -y -q git ca-certificates curl libkf6config-bin plasma-desktoptheme \
-            grub-common
+            grub-common webp
       - uses: actions/checkout@v5
       - name: Show the base
         run: |
