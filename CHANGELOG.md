@@ -29,6 +29,10 @@ All notable changes to patina are documented here. The format follows
 
 ### Changed
 
+- The README is short: the downloads first (both ISOs and TryPatina.exe, with their
+  versions), then why patina, the agent, install and how to report. The details moved
+  to `docs/ai-agent.md`, `docs/welcome.md`, `docs/look.md`, `docs/apps.md` and
+  `docs/faq.md`.
 - The README and the roadmap call patina a public preview in place of "alpha, for
   testers", lead with what was tested, an HP EliteBook and Try patina for Windows
   among it, and name what is not proven yet. The version numbers keep their `alpha`
