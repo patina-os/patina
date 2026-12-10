@@ -47,16 +47,20 @@ base="debian:13-$arch"
 
 docker_up() {
   # An arm64 machine on another architecture needs the kernel to hand its programs to
-  # qemu-user (Debian's and Ubuntu's qemu-user-static ship the rule).
-  if [[ "$arch" == arm64 && "$(uname -m)" != aarch64 && ! -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ]]; then
+  # qemu-user (Debian's and Ubuntu's qemu-user-static ship the rule), with the flag C,
+  # without which sudo, being setuid, does not become root.
+  local rule=/proc/sys/fs/binfmt_misc/qemu-aarch64 conf=/usr/lib/binfmt.d/qemu-aarch64.conf
+  if [[ "$arch" == arm64 && "$(uname -m)" != aarch64 ]] &&
+    ! grep -qs '^flags:.*C' "$rule"; then
     [[ -e /proc/sys/fs/binfmt_misc/register ]] ||
       mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
-    if [[ -s /usr/lib/binfmt.d/qemu-aarch64.conf ]]; then
-      cat /usr/lib/binfmt.d/qemu-aarch64.conf > /proc/sys/fs/binfmt_misc/register
-    else
+    [[ -s "$conf" ]] || {
       echo "machine.sh: arm64 needs qemu-user-static (apt-get install qemu-user-static)" >&2
       exit 1
-    fi
+    }
+    [[ -e "$rule" ]] && echo -1 > "$rule"
+    # The rule's last field holds its flags: P, O and F from the package, then C.
+    sed -E 's/:[A-Z]*$/:POCF/' "$conf" > /proc/sys/fs/binfmt_misc/register
   fi
   docker info > /dev/null 2>&1 && return
   (dockerd > /tmp/dockerd.log 2>&1 &)
