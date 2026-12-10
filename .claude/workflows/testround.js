@@ -1,7 +1,7 @@
 export const meta = {
   name: 'testround',
   description: 'A test round of patina and kortex: onboarding, daily use and kortex with a real model, findings merged and verified',
-  whenToUse: 'Run again after a batch of fixes or before a release, to find UX problems, design issues and bugs in patina\'s onboarding and daily use and in kortex. Pass {date, previous: \'/home/user/patina/docs/test-round.md\'} to re-check the open findings of the last round recorded there, and set: \'work\' for the testers of getting work-ready (cloud, passwords, mail, office, a developer\'s first day, kortex on work tasks).',
+  whenToUse: 'Run again after a batch of fixes or before a release, to find UX problems, design issues and bugs in patina\'s onboarding and daily use and in kortex. Pass {date, previous: \'/home/user/patina/docs/test-round.md\'} to re-check the open findings of the last round recorded there, set: \'work\' for the testers of getting work-ready (cloud, passwords, mail, office, a developer\'s first day, kortex on work tasks), and set: \'arm\' for the ARM testers (Path A and the bundles on arm64 machines under qemu-user, the arm64 image, Snapdragon, Raspberry Pi and ARM virtual machines, and machines to add).',
   phases: [
     { title: 'Machine', detail: 'the Debian 13 test image: Plasma, patina by Path A, kortex from the working tree' },
     { title: 'Test', detail: 'six testers, one per area, each on a machine of its own' },
@@ -11,7 +11,7 @@ export const meta = {
 }
 
 // args: {date: 'YYYY-MM-DD', previous?: 'path of the last round's report', focus?: 'extra words for every tester',
-//   set?: 'work' for the work-ready testers in place of the general ones}
+//   set?: 'work' for the work-ready testers in place of the general ones, 'arm' for the ARM ones}
 const A = args || {}
 const DATE = A.date || 'today'
 const PATINA = '/home/user/patina'
@@ -49,7 +49,7 @@ const FINDINGS = {
         type: 'object',
         properties: {
           title: { type: 'string' },
-          repo: { type: 'string', enum: ['patina', 'kortex'] },
+          repo: { type: 'string', enum: ['patina', 'kortex', 'win-emulator'] },
           severity: { type: 'string', enum: ['high', 'medium', 'low'] },
           kind: { type: 'string', enum: ['bug', 'ux', 'design'] },
           evidence: { type: 'string' },
@@ -183,6 +183,83 @@ Note how many rows asked, how long each took, whether the words of a row matched
   },
 ]
 
+
+const ARM_COMMON = `You are a tester in a test round of patina (${PATINA}, a polish layer for KDE Plasma on Debian 13) that looks at ARM (aarch64) alone. Date: ${DATE}.
+
+Your job: find where patina's ARM support is wrong, missing or breaks, and how it can reach more of the popular ARM machines, and prove each point with evidence. Do not change any file in the repositories: report only.
+
+The machines: \`TR_ARCH=arm64 ${M}\` (read its usage) runs Debian 13 arm64 containers from the image patina-tr-arm64:latest under qemu-user on this x86_64 host: Plasma, patina by Path A (bundle desktop, opencode on "Your own" API) and kortex from ${KORTEX}. Start your own with \`TR_ARCH=arm64 ${M} up <your-name>\`, run commands as the user with \`${M} sh <your-name> '<command>'\`, as root with \`docker exec tr-<your-name> <cmd>\`, and remove it with \`${M} down <your-name>\` when done. Never use another tester's machine.
+
+What emulation means: everything runs five to twenty times slower than on an ARM machine, so give commands time and run long ones in the background with a log; slowness is a finding only where it would be slow natively. A container has no kernel, boot, systemd as PID 1, device tree, DMI or GPU of its own (uname -r is the host's): for what depends on them, read the code, simulate what the code allows (a variable, a fake file the code reads) and say that you did. No machine is booted whole in this round (the maintainer's choice). Debian's archive is reachable: inside an arm64 machine, \`apt-get download\` and \`dpkg-deb -c\` list the real files of a package (device trees, firmware), \`apt-cache policy\` says whether a package exists for arm64; add trixie-backports where you need it (\`deb http://deb.debian.org/debian trixie-backports main non-free-firmware\`). Upstream releases are reachable (\`gh api\`, curl), and documentation on the web (the WebSearch tool through ToolSearch, or the web-fetch agent type): name every source you rely on.
+
+Know before you report: CLAUDE.md's decisions (never report a decision as a problem), ${PATINA}/devices/README.md, docs/hardware.md, docs/roadmap.md (Phase 4), docs/x-elite-run.md, iso/README.md, manifest/README.md, CHANGELOG.md. The rule for new machines: a devices/ directory only once the machine boots Debian's kernel (backports count); a machine that does not yet gets a row in docs/hardware.md. Nothing architecture- or device-specific outside devices/ and iso/live/arch/.
+
+Severity: high = a step a user cannot get past, a machine that does not boot or install, data loss, a security hole; medium = a user is misled, stuck or sees something broken, or wrong device data; low = polish, wording, docs. Kind: bug, ux or design. A proposal for a new machine is kind design: put in fix the device.yaml you propose (detect or detect_compatible, models with dtb, menu, smbios, kernel_params, extra_packages, firmware_in_debian, settings, welcome) and in evidence the sources for each fact, with the package file lists you listed yourself. For every finding give the evidence you saw yourself (command and output, the file and line), how to reproduce it, and a fix in one or two sentences; say "unverified" where you only read code or documentation.${PREV}${FOCUS}`
+
+const ARM_TESTERS = [
+  {
+    name: 'path-a',
+    area: 'Path A on arm64: base, desktop and minimal, doctor and update',
+    prompt: `Your area: Path A on an arm64 machine as the README tells it, with the default bundles.
+- Every package of base, desktop and minimal (manifest/bundles/) for arm64: \\`apt-cache policy\\` each name in your machine and list what is missing or only in backports. Every Flathub app of these bundles for aarch64 (\\`flatpak remote-info --arch=aarch64 flathub <id>\\`), every apt-source and upstream recipe they use (Euro-Office from Nextcloud's apt repository: is there an arm64 build in it? the Go yq binary: is the arm64 asset chosen?), and what the install does and says where one is missing: fails, skips without a word, or tells the user.
+- Run it: \\`patina install\\` unattended again with the bundles the image lacks (minimal), then \\`patina doctor\\`, \\`patina update\\` (migrations), and a second install that must change nothing; note what differs from amd64.
+- Device detection on arm64 (bin/ and lib.sh): with no device detected what happens; simulate a machine with a device tree (detect_compatible) where the code lets you (a variable or a path), else say where the path is fixed and whether a test can reach it.
+- The look on arm64: the theme renderer, icons (Papirus recoloured), fonts, wallpaper rendering and the boot splash and GRUB theme drawing (render_boot_splash): do they work in your machine, and what assumes x86 (grub-efi-amd64, paths like x86_64-efi, i386-pc)?
+- .github/workflows/smoke.yml and desktop.yml: what aarch64 runs there, and what of Path A on arm64 no CI covers.`,
+  },
+  {
+    name: 'bundles',
+    area: 'the opt-in bundles and the AI agents on arm64',
+    prompt: `Your area: every opt-in bundle on arm64: headstart, artcraft, agents, ai-local, ai-cloud, hermes-local, hermes-cloud (manifest/bundles/, manifest/upstream.yaml, manifest/steps.yaml for the welcome's steps such as KDE Connect).
+- For every upstream recipe: does its release have an arm64/aarch64 asset (check the release's real asset list with gh api), does the recipe pick it on aarch64 (read how the install substitutes the architecture), and for an installer script (Claude Code, Codex CLI, opencode, Ollama, Hermes): does it support Linux arm64? Claude Desktop on Linux arm64? The ArtCraft launcher's arm64 build? Every Flathub app (Zed, Telegram, Vesktop, Signal, LocalSend, OBS Studio and the rest) for aarch64.
+- Install them for real in your machine, one bundle at a time, unattended where the install allows (read bin/patina-install for the variables), and note what fails, what is skipped and what the user is told; then \\`patina doctor\\`.
+- kortex on arm64: is it installed and do \\`~/kortex-src/tests\\` pass in your machine (\\`python3 -m unittest discover -s tests\\` in ~/kortex-src)? opencode and Hermes start (\\`--version\\`)? Ollama's arm64 build and the local model list in patina's data: what size of model is offered on an 8 GiB ARM laptop or a Raspberry Pi, and is the "small" hint right there?
+- The installer's package chooser and \\`patina install\\`'s question: do they offer on arm64 a bundle or app that cannot install there, and say so?`,
+  },
+  {
+    name: 'image',
+    area: 'the arm64 live image, its boot menu and its installer',
+    prompt: `Your area: the arm64 live image (iso/: live-build configuration, iso/live/arch/arm64.*, the Calamares configuration and its step for laptops that boot with a device tree, the boot menus from defaults/boot/grub/ and devices/, the first boot) and the CI that builds and boots it (.github/workflows/iso.yml). No full boot this round: read it, and run what runs in a container.
+- The boot menu built from devices/*/device.yaml: find the code that writes the entries and run it (or its logic) in your arm64 machine; then download the kernel the image installs (linux-image-arm64 from trixie-backports, apt-get download) and check that every dtb path patina's data names exists in it, with the exact version you saw. Check the kernel command lines (clk_ignore_unused, the device's params), that the entry leads where smbios matches, and the menu without a matching model.
+- The installer's step that writes the device's system files and /etc/kernel/devicetree: what reads that file on the installed system (GRUB through the device's grub.d script? flash-kernel? systemd-boot?), does the installed system's GRUB load the device tree on every later boot and after a kernel update, and with what kernel (does the backports pin carry over to the installed system so the next kernel stays from backports)?
+- The initramfs of these laptops: can a user type a disk password (keyboard over i2c-hid, the modules Debian's initramfs-tools must include) and see the prompt (display driver)? Is that in patina's data or only in docs?
+- iso.yml: what the arm64 boot test proves and what not; arm64 has no Try patina disk image (iso/disk/ amd64 only): what an arm64 disk image would need, for ARM virtual machines (UTM on a Mac, QEMU, Windows on ARM).
+- A Raspberry Pi or another board without UEFI: what does the image do there (nothing?), and do the README, docs/hardware.md and the release notes say which ARM machines the image is for?`,
+  },
+  {
+    name: 'snapdragon',
+    area: 'Snapdragon laptops: the X Elite data, the ThinkPad X13s, X Plus and more models',
+    prompt: `Your area: Qualcomm laptops. Check devices/snapdragon-x-elite/ against Debian's real packages, then find the ones patina can add.
+- Download firmware-qcom-soc and firmware-atheros from trixie and from trixie-backports or sid if newer (apt-get download in your arm64 machine, dpkg-deb -c): which models' firmware directories exist under qcom/x1e80100/ (and qcom/x1p42100/, qcom/sc8280xp/) today? Is firmware_in_debian right for each model, and can models that were false now get a boot menu entry? Download linux-image-arm64 from trixie-backports: every dtb of the x1e80100, x1e78100, x1e001de and x1p42100 families it ships, against devices' models (missing models, wrong names).
+- The ThinkPad X13s (Snapdragon 8cx Gen 3, sc8280xp-lenovo-thinkpad-x13s.dtb): does Debian 13's own kernel boot it, which firmware does Debian carry (qcom/sc8280xp/LENOVO/21BX/), what kernel parameters and modules the Debian wiki names, and its product names (21BX, 21BY) for smbios. Also the Windows Dev Kit 2023 (sc8280xp-microsoft-blackrock) and the Snapdragon X Plus laptops (x1p42100: which models have dtbs). Propose for each: a model in snapdragon-x-elite, a new device directory (one per platform: the X13s is not an X Elite), or a hardware.md row, within the rules.
+- detect_compatible: is qcom,x1e80100 really in every X Elite and X Plus tree's compatible list (read the .dts compatible lines from the kernel source or the dtb with fdtget/dtc after download)? A new platform's compatible string for the X13s.
+- The firmware helper from the Windows partition that docs/x-elite-run.md and the device's notes mention: which files a model without Debian firmware needs, where they are on Windows (DriverStore), and whether a glue script is now worth writing (devices/README.md allows copying from the user's own partition). Propose it as a design; do not write it.
+- Wi-Fi and Bluetooth (ath12k WCN7850, ath11k WCN6855 on the X13s), audio, the GPU (a6xx/a7xx firmware in Mesa's freedreno and the kernel), the battery: what docs/hardware.md and the device's README say against current upstream status.`,
+  },
+  {
+    name: 'raspberry-pi',
+    area: 'Raspberry Pi 3, 4, 400 and 5',
+    prompt: `Your area: Raspberry Pi. Check devices/raspberry-pi-4/ and its README, then extend it to the Pi family as far as Debian's kernel goes.
+- Debian's Raspberry Pi images (raspi.debian.net, the tested images for Debian 13): which models (Pi 3, Pi 4, Pi 400, CM4, Pi 5)? Is the Pi 5 (bcm2712) booted by Debian 13's kernel or trixie-backports' (download linux-image-arm64 and list the bcm2712 dtbs; RP1 for USB, Ethernet and HDMI: upstream since which Linux?), and by which firmware (raspi-firmware: does it carry the Pi 5's boot files)?
+- Detection: devices/README.md says a device with neither detect nor detect_compatible is never detected: is the Pi 4 ever detected today? Propose detect_compatible strings (raspberrypi,4-model-b, raspberrypi,400, raspberrypi,4-compute-module, raspberrypi,5-model-b, brcm,bcm2711, brcm,bcm2712) from the real dtbs (fdtget after download), and settings (speed.wallpaper_size, speed.file_indexing) and a welcome line for a slow machine.
+- The GPU and the desktop: v3d on the Pi 4 gives OpenGL 3.1 and GLES 3.1, the Pi 5 OpenGL 3.1 too: kitty, patina's terminal, the welcome's window and the terminal shortcut, needs OpenGL 3.3 (check kitty's own requirement for Debian 13's version, and whether it starts with llvmpipe or LIBGL_ALWAYS_SOFTWARE in your machine). What happens on a Pi then, and what should patina do (a device setting, a fallback terminal, data)? Plasma on a Pi 4 with 4 GiB and 8 GiB: Wayland vs X11, kwin's compositing, Baloo, the grain and blur of the start menu: what Debian's and Raspberry Pi's own guidance says.
+- The Pi 3 and Zero 2 W (1 GiB): Plasma is not usable; should docs/hardware.md say so in a row?
+- devices/raspberry-pi-4/README.md's procedure (Debian's console image, then Plasma, then Path A): follow its commands in your machine as far as a container allows (the apt part), and check each command and name.
+Propose the device data you would write (one directory for the Pi 4 family, one for the Pi 5 if Debian boots it), within the rules.`,
+  },
+  {
+    name: 'arm-vms',
+    area: 'ARM virtual machines and Try patina on ARM hosts',
+    prompt: `Your area: patina in a virtual machine on an ARM host, the commonest way an ARM user meets it.
+- Apple Silicon Macs: UTM (QEMU, and Apple's Virtualization framework), Parallels Desktop, VMware Fusion; Windows on ARM laptops: Hyper-V and QEMU; Linux ARM hosts: QEMU/libvirt. For each: what the guest's firmware reports (DMI sys_vendor and product_name, from documentation or dmidecode output you find; QEMU's virt machine: "QEMU" and "QEMU Virtual Machine"? UTM's Apple mode?), the display (virtio-gpu, its resolution and resizing, as devices/try-patina-windows found on amd64), the clipboard (spice-vdagent under X11, Parallels Tools, open-vm-tools), and what Debian 13 for arm64 needs there.
+- Path A in such a guest: simulate in your arm64 machine what patina does without a detected device, and read whether anything breaks without a GPU (llvmpipe: kitty, Plasma's effects, the start menu's blur).
+- Propose devices for ARM virtual machines the way devices/try-patina-windows/ is one (detect by product name; spice-vdagent, the X11 session, settings), only where the facts are sure, and a guide for Mac users (docs/: UTM with Debian 13 arm64, then Path A) where the README and docs/hardware.md point Mac users today.
+- Try patina on ARM hosts: read /home/user/win-emulator (Go): what assumes amd64 (its QEMU binary name, the machine type, the disk patina-amd64.qcow2, the CPU options), does winget's QEMU have an arm64 build, does QEMU support WHPX on Windows on ARM? What would an arm64 Try patina need from patina (an arm64 disk image from iso/disk/) and from the launcher? Report findings in win-emulator as repo win-emulator. A "Try patina for Mac" as an idea for the roadmap only, with what it would need.`,
+  },
+]
+
+const BASE = A.set === 'arm' ? ARM_COMMON : COMMON
+
 const SINGLE = {
   type: 'object',
   properties: { ok: { type: 'boolean' }, note: { type: 'string' } },
@@ -217,9 +294,9 @@ const MERGED = {
       items: {
         type: 'object',
         properties: {
-          id: { type: 'string', description: 'P1, P2… for patina, K1, K2… for kortex' },
+          id: { type: 'string', description: 'P1, P2… for patina, K1, K2… for kortex, W1, W2… for win-emulator' },
           title: { type: 'string' },
-          repo: { type: 'string', enum: ['patina', 'kortex'] },
+          repo: { type: 'string', enum: ['patina', 'kortex', 'win-emulator'] },
           severity: { type: 'string', enum: ['high', 'medium', 'low'] },
           kind: { type: 'string', enum: ['bug', 'ux', 'design'] },
           evidence: { type: 'string' },
@@ -236,8 +313,9 @@ const MERGED = {
 }
 
 phase('Machine')
-const machine = await agent(
-  `Make sure the test image exists: run \`${M} image\` (it builds patina-tr:latest only when missing; it can take 25 minutes, so run it in the background and wait for it to say built or exists). Then check it: \`${M} up smoke && ${M} sh smoke 'patina help | head -5; ls ~/.local/share/kortex; curl -s -o /dev/null -w "%{http_code}" https://api.franconia.ai/v1/models' ; ${M} down smoke\`. ${A.set === 'work' ? `Then start the servers for work: \`${M} services\`, and check from a machine that http://127.0.0.1:8081/status.php says installed and the mail server takes a connection on 127.0.0.1:3143. ` : ''}Answer ok=true when patina, kortex and the API answer (200)${A.set === 'work' ? ' and the servers answer' : ''}, else ok=false with what failed.`,
+const machine = await agent(A.set === 'arm'
+  ? `Make sure the arm64 test image exists: run \`TR_ARCH=arm64 ${M} image\` (it builds patina-tr-arm64:latest only when missing, under qemu-user, which can take two hours: run it in the background and wait for it to say built or exists). Then check it: \`TR_ARCH=arm64 ${M} up smoke && ${M} sh smoke 'uname -m; dpkg --print-architecture; patina help | head -5; ls ~/.local/share/kortex' ; ${M} down smoke\`. Answer ok=true when the machine reports aarch64 and arm64 and patina and kortex are there, else ok=false with what failed.`
+  : `Make sure the test image exists: run \`${M} image\` (it builds patina-tr:latest only when missing; it can take 25 minutes, so run it in the background and wait for it to say built or exists). Then check it: \`${M} up smoke && ${M} sh smoke 'patina help | head -5; ls ~/.local/share/kortex; curl -s -o /dev/null -w "%{http_code}" https://api.franconia.ai/v1/models' ; ${M} down smoke\`. ${A.set === 'work' ? `Then start the servers for work: \`${M} services\`, and check from a machine that http://127.0.0.1:8081/status.php says installed and the mail server takes a connection on 127.0.0.1:3143. ` : ''}Answer ok=true when patina, kortex and the API answer (200)${A.set === 'work' ? ' and the servers answer' : ''}, else ok=false with what failed.`,
   { label: 'machine', phase: 'Machine', schema: SINGLE, effort: 'low' },
 )
 if (!machine || !machine.ok) {
@@ -245,11 +323,11 @@ if (!machine || !machine.ok) {
   return { error: 'machine', note: machine && machine.note }
 }
 
-const TEAM = A.set === 'work' ? WORK_TESTERS : TESTERS
+const TEAM = A.set === 'work' ? WORK_TESTERS : A.set === 'arm' ? ARM_TESTERS : TESTERS
 
 phase('Test')
 const reports = (await parallel(TEAM.map(t => () =>
-  agent(`${COMMON}\n\nYour name (for your machine): ${t.name}.\n\n${t.prompt}`,
+  agent(`${BASE}\n\nYour name (for your machine): ${t.name}.\n\n${t.prompt}`,
     { label: `test:${t.name}`, phase: 'Test', schema: FINDINGS })
     .then(r => r && { ...r, tester: t.name }),
 ))).filter(Boolean)
@@ -261,17 +339,17 @@ if (!raw.length) return { reports, findings: [] }
 
 phase('Merge')
 const merged = await agent(
-  `Merge these findings of a test round into one list: findings that describe the same problem (the same cause, even if seen from two areas) become one, keeping the strongest evidence of each and the testers in "from"; keep the highest severity. Do not drop or soften anything that is not a duplicate. Number them P1… (repo patina) and K1… (repo kortex), most severe first.\n\n${JSON.stringify(raw, null, 1)}`,
+  `Merge these findings of a test round into one list: findings that describe the same problem (the same cause, even if seen from two areas) become one, keeping the strongest evidence of each and the testers in "from"; keep the highest severity. Do not drop or soften anything that is not a duplicate. Number them P1… (repo patina), K1… (repo kortex) and W1… (repo win-emulator), most severe first.\n\n${JSON.stringify(raw, null, 1)}`,
   { label: 'merge', phase: 'Merge', schema: MERGED, effort: 'low' },
 )
 const list = merged ? merged.findings : raw.map((f, i) => ({ ...f, id: `F${i + 1}`, from: [f.tester] }))
 
 phase('Verify')
-const verdicts = (await parallel(['patina', 'kortex'].map(repo => () => {
+const verdicts = (await parallel(['patina', 'kortex', 'win-emulator'].map(repo => () => {
   const mine = list.filter(f => f.repo === repo)
   if (!mine.length) return Promise.resolve({ verdicts: [] })
   return agent(
-    `${COMMON}\n\nYou are the skeptic for ${repo}, not a tester: try to REFUTE each finding below. For each, read the code at its files and reproduce it in a machine of your own (name: verify-${repo}) where it can be run. refuted = the code or a run shows it does not happen, or it is a decision CLAUDE.md records; confirmed = you saw it yourself; uncertain = neither. Correct the severity where it is wrong. Keep the reason to two or three sentences with your evidence.\n\n${JSON.stringify(mine, null, 1)}`,
+    `${BASE}\n\nYou are the skeptic for ${repo}, not a tester: try to REFUTE each finding below. For each, read the code at its files and reproduce it in a machine of your own (name: verify-${repo}${A.set === 'arm' ? ', with TR_ARCH=arm64' : ''}) where it can be run. refuted = the code or a run shows it does not happen, or it is a decision CLAUDE.md records; confirmed = you saw it yourself; uncertain = neither. Correct the severity where it is wrong. Keep the reason to two or three sentences with your evidence.\n\n${JSON.stringify(mine, null, 1)}`,
     { label: `verify:${repo}`, phase: 'Verify', schema: VERDICTS },
   )
 }))).filter(Boolean).flatMap(v => v.verdicts)
