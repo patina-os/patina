@@ -20,8 +20,10 @@ on:
       - 'iso/**'
       - 'branding/**'
       - 'manifest/bundles/base.yaml'
-      - 'devices/try-patina-windows/**'
-      - 'devices/snapdragon-x-elite/**'
+      - 'devices/**'   # every device.yaml: the boot menu's entries and their trees
+      - 'defaults/boot/**'
+      - 'defaults/system/default/grub.d/**'
+      - 'themes/**'   # the installer's artwork and the boot menu are rendered from them
       - '.github/workflows/iso-build.yml'
   push:
     tags: ['v*']
@@ -161,10 +163,10 @@ jobs:
         with:
           name: patina-${{ matrix.arch }}
           path: image
-      - name: Install QEMU, the UEFI firmware, bsdtar and cwebp
+      - name: Install QEMU, the UEFI firmware, bsdtar, cwebp and grub-script-check
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q ${{ matrix.packages }} libarchive-tools webp
+          sudo apt-get install -y -q ${{ matrix.packages }} libarchive-tools webp grub-common
           # KVM where the runner has it; boot-test.sh falls back to TCG where it does not.
           if [[ -e /dev/kvm ]]; then sudo chmod a+rw /dev/kvm; fi
       - name: Boot the image

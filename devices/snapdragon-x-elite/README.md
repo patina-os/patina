@@ -15,20 +15,25 @@ records results. The reference is Debian's own page for the ThinkPad T14s Gen 6:
   (November 2026, a decision of the maintainer's): its boot menu has an entry per
   model, and the installer writes the files below to the disk.
 - Debian 13's release kernel (6.12) is older than the laptop support upstream, so the
-  arm64 image takes its kernel from `trixie-backports` (7.2 at the time of writing),
-  as the Debian wiki does; the device trees come with that kernel under
-  `/usr/lib/linux-image-<version>-arm64/qcom/`.
+  arm64 image takes its kernel from `trixie-backports` (7.3 in December 2026), as the
+  Debian wiki does; the device trees come with that kernel under
+  `/usr/lib/modules/<version>/dtb/qcom/`.
 - The kernel needs `clk_ignore_unused deferred_probe_timeout=30` on its command line
   (`kernel_params` in `device.yaml`).
-- Firmware for the SoC is per model. Debian 13's `firmware-qcom-soc` carries the
-  ThinkPad T14s Gen 6 and the Yoga Slim 7x, and the arm64 image has it; for the other
-  models the blobs live on the Windows partition. The devices rules allow a helper
-  that copies them from the user's own machine, but it is written only after a run
-  shows exactly which files are missing.
+- Firmware for the SoC is per model, and comes from `trixie-backports` as the kernel
+  does (`system/apt/preferences.d/`; Debian 13's own is from April 2025):
+  `firmware-qcom-soc` and the `firmware-qcom-dsp` it pulls in carry the ThinkPad T14s
+  Gen 6, the Yoga Slim 7x (but its compute DSP's `cdsp_dtbs.elf`, so far in sid only)
+  and the Dell XPS 13 9345 (but its video decoder's `qcvss8380.mbn`), and the arm64
+  image has them. For the other models the blobs live on the Windows partition.
+  Debian's `qcom-firmware-extract` (in forky and sid) copies them from there, so patina
+  writes no helper of its own and waits for a backport of it.
 - Secure Boot must be off: GRUB loads no device tree while it is on.
-- Everything that works upstream works from Debian's archive. Bluetooth and the camera
-  need an out-of-tree kernel branch, which patina will never ship (no own kernel, no
-  out-of-tree modules): they wait for upstream.
+- Everything that works upstream works from Debian's archive. Bluetooth works where the
+  model's tree has it (not on the T14s yet); the camera needs an out-of-tree kernel
+  branch, which patina will never ship (no own kernel, no out-of-tree modules): it
+  waits for upstream. Most models' wifi is a WCN7850 (ath12k), the HP ones' a WCN6855
+  (ath11k); `firmware-atheros` carries both.
 
 ## What patina writes on these laptops
 
@@ -42,6 +47,12 @@ detected laptop (`detect_compatible`: the SoC's name in the device tree):
 - `initramfs-tools/conf.d/zz-patina-snapdragon-x-elite.conf`: Debian's full initramfs
   in place of patina's small one, which may miss a driver the disk depends on here; a
   precaution until a run has tried the small one.
+- `initramfs-tools/hooks/patina-snapdragon-backlight`: the PMIC's LED and PWM driver
+  (`leds_qcom_lpg`), which the full set leaves out and the T14s LCD's backlight hangs
+  on, so the disk passphrase's prompt is not dark.
+- `apt/preferences.d/patina-snapdragon-x-elite`: the firmware from trixie-backports,
+  where apt's sources have it; `patina install` writes it before it installs the
+  firmware.
 
 ## Which model
 
@@ -51,7 +62,8 @@ the sticker underneath, and Windows' System Information shows it as the System M
 - 21N1 or 21N2 is the T14s Gen 6 with a Snapdragon X Elite. Its 1920x1200 screen is an
   LCD (`qcom/x1e78100-lenovo-thinkpad-t14s.dtb`), its 2880x1800 screen an OLED
   (`qcom/x1e78100-lenovo-thinkpad-t14s-oled.dtb`): Windows' display settings show the
-  resolution.
+  resolution. Both entries lead the image's menu on a T14s, named by the resolution;
+  pick yours, since the firmware cannot tell the two apart.
 - The T14s Gen 7 has a Snapdragon X2 Elite, which waits for upstream
   (`docs/hardware.md`): stop here.
 
@@ -76,6 +88,7 @@ UX.
   from kernel 7.0, so in the backports kernel), #1138699 (systemd-boot and the kernel's
   64 KiB alignment), #1139313 (random crashes).
 - Secure Boot is not covered by the wiki, and GRUB refuses to load a device tree while
-  it is on; a signed way to hand one over is upstream's and Debian's work to come.
+  it is on (the image's entries say so and start nothing); a signed way to hand one
+  over is upstream's and Debian's work to come.
 - GRUB loads one device tree for every entry of its menu, the newest kernel's, so an
   older kernel picked from the menu boots with the newer tree.

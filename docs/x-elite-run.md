@@ -45,11 +45,13 @@ speaker volume low throughout: upstream has no speaker protection yet.
 
 ## 4. The boot menu
 
-- [ ] patina's menu shows, and "Install on ThinkPad T14s Gen 6 (LCD)" and "(OLED)" lead
-  it. If they do not, they are under "Snapdragon X Elite laptops...": note the product
+- [ ] patina's menu shows, and "Install on ThinkPad T14s Gen 6, 1920x1200 LCD" and
+  "…, 2880x1800 OLED" lead it: pick your screen's, the first is not always it. If they
+  do not, they are under "Snapdragon X Elite laptops...": note the product
   name the firmware reports (`c` for GRUB's command line, then
   `smbios --type 1 --get-string 5`, Esc to go back)
-- [ ] the entry of your screen starts the installer: the boot splash or the kernel's
+- [ ] the entry of your screen starts the installer (with Secure Boot on it says so and
+  starts nothing): the boot splash or the kernel's
   lines, then the Wi-Fi step or the installer's welcome page. A screen that stays
   black for two minutes: turn the laptop off, try the other screen's entry, then the
   USB ports of the other side, and note which combination got how far

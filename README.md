@@ -23,7 +23,7 @@
 | Get | Version | For |
 |---|---|---|
 | [**patina-amd64.hybrid.iso**](https://github.com/patina-os/patina/releases/latest/download/patina-amd64.hybrid.iso) | `v0.1.0-alpha.18` | PCs and VMs, x86_64 (~970 MB) |
-| [**patina-arm64.hybrid.iso**](https://github.com/patina-os/patina/releases/latest/download/patina-arm64.hybrid.iso) | `v0.1.0-alpha.18` | ARM, Snapdragon X Elite laptops: first installs wanted |
+| [**patina-arm64.hybrid.iso**](https://github.com/patina-os/patina/releases/latest/download/patina-arm64.hybrid.iso) | `v0.1.0-alpha.18` | ARM with UEFI: Snapdragon X Elite laptops, ThinkPad X13s, UTM and QEMU; first installs wanted. A Raspberry Pi takes Debian's Pi image, then Path A |
 | [**TryPatina.exe**](https://github.com/patina-os/win-emulator/releases/latest/download/TryPatina.exe) | `v0.0.10` | Windows: runs patina in a window, no USB stick, no repartitioning |
 | [SHA256SUMS](https://github.com/patina-os/patina/releases/latest/download/SHA256SUMS) | | check the ISO before you boot it |
 
@@ -128,8 +128,9 @@ snapshot.
 3. `patina update` pulls fixes from `main`. A second run later is welcome.
 
 Wanted most: the arm64 image on a Snapdragon X Elite laptop
-([docs/x-elite-run.md](docs/x-elite-run.md)), a Raspberry Pi 4
-([docs/hardware.md](docs/hardware.md)), and an update across releases.
+([docs/x-elite-run.md](docs/x-elite-run.md)) or a ThinkPad X13s, a Raspberry Pi 4 or 5
+([devices/raspberry-pi-4/](devices/raspberry-pi-4/README.md)), an Arm VM
+([docs/vm-run.md](docs/vm-run.md)), and an update across releases.
 
 ## Learn more
 
@@ -152,7 +153,7 @@ Wanted most: the arm64 image on a Snapdragon X Elite laptop
 | Ubuntu, CachyOS | | not planned |
 
 aarch64 is first-class: no separate ARM edition, only device data under `devices/`.
-Apple Silicon Macs: Debian 13 for arm64 in UTM, then Path A.
+Apple Silicon Macs: in UTM's QEMU mode, from the arm64 image or Debian 13's arm64 netinst and then Path A ([docs/vm-run.md](docs/vm-run.md#on-an-arm-computer)).
 
 ## More screenshots
 

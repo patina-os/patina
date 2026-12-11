@@ -2,12 +2,14 @@
 # the laptops differ only in their device tree and firmware set, listed under `models`.
 # The firmware helper the hardware list mentions is written only after a run shows which
 # files Debian's archive lacks for a model.
-name: Snapdragon X Elite laptops (Qualcomm X1E80100 and X1E78100)
+name: Snapdragon X Elite laptops (Qualcomm X1E80100, X1E78100 and X1P64100)
 slug: snapdragon-x-elite
 arch: aarch64
 status: untested
 base_image: https://wiki.debian.org/InstallingDebianOn/Thinkpad/T14s_Gen6_Snapdragon
-# Every device tree of the platform lists the SoC: the X1E78100's name it after their own.
+# Every device tree of the platform lists the SoC: the X1E78100's and X1P64100's (the
+# 10-core X Plus) name it after their own. The 8-core X Plus (X1P42100) lists only its
+# own, so it is not this device (docs/hardware.md).
 detect_compatible: qcom,x1e80100
 menu: Snapdragon X Elite laptops
 # Named by the Debian wiki's T14s Gen 6 page (as of 2026-10-29); the other models are
@@ -17,47 +19,91 @@ menu: Snapdragon X Elite laptops
 kernel_params:
   - clk_ignore_unused
   - deferred_probe_timeout=30
-extra_packages:         # from Debian's non-free-firmware area, the only non-free content allowed
-  - firmware-qcom-soc   # qcom/x1e80100/: GPU, DSP, battery manager and audio topology, per model
-  - firmware-atheros    # ath12k/WCN7850/: the wifi and bluetooth chip these laptops share
+# From Debian's non-free-firmware area, the only non-free content allowed, and from
+# trixie-backports where the sources have it (system/apt/preferences.d/ pins them there):
+# Debian 13's own is older than the kernel's drivers.
+extra_packages:
+  - firmware-qcom-soc   # qcom/x1e80100/: GPU, battery manager and audio topology, per model;
+                        # in backports it depends on firmware-qcom-dsp, the DSPs' files
+  - firmware-atheros    # ath12k/WCN7850/ (most models) and ath11k/WCN6855/ (the HP ones)
 # Device tree per model, as Debian's arm64 kernel ships it under
-# /usr/lib/linux-image-<version>-arm64/. A model with `menu` has an entry of that name
+# /usr/lib/modules/<version>/dtb/. A model with `menu` has an entry of that name
 # in the arm64 image's boot menu, which loads its device tree; only those whose
 # firmware Debian carries. `smbios` is a regular expression for the product name the
 # firmware reports (a Lenovo's begins with its machine type): where it matches, the
 # entry leads the menu. All of them stand in a submenu named by the device's `menu`.
 # The T14s Gen 6 (machine types 21N1 and 21N2) has one device tree per screen; both read
-# their firmware from qcom/x1e80100/LENOVO/21N1/. The T14s Gen 7 is a Snapdragon X2.
+# their firmware from qcom/x1e80100/LENOVO/21N1/, so both entries lead its menu, named by
+# the screen's resolution. The T14s Gen 7 is a Snapdragon X2. `firmware_in_debian` is
+# true where trixie-backports' firmware-qcom-soc and firmware-qcom-dsp carry every file
+# the tree names (checked against the 7.3.4 trees, December 2026), or all but video
+# decoding's; the others' DSP and GPU files live on the laptop's Windows partition.
 models:
   - name: Lenovo ThinkPad T14s Gen 6, 1920x1200 LCD (21N1, 21N2)
     dtb: qcom/x1e78100-lenovo-thinkpad-t14s.dtb
-    firmware_in_debian: true    # firmware-qcom-soc carries qcom/x1e80100/LENOVO/21N1/
-    menu: ThinkPad T14s Gen 6 (LCD)
+    firmware_in_debian: true    # qcom/x1e80100/LENOVO/21N1/, every file, in trixie too
+    menu: ThinkPad T14s Gen 6, 1920x1200 LCD
     smbios: ^21N[12]
   - name: Lenovo ThinkPad T14s Gen 6, 2880x1800 OLED (21N1, 21N2)
     dtb: qcom/x1e78100-lenovo-thinkpad-t14s-oled.dtb
     firmware_in_debian: true    # the same firmware as the LCD model
-    menu: ThinkPad T14s Gen 6 (OLED)
+    menu: ThinkPad T14s Gen 6, 2880x1800 OLED
     smbios: ^21N[12]
   - name: Lenovo Yoga Slim 7x (83ED)
     dtb: qcom/x1e80100-lenovo-yoga-slim7x.dtb
-    firmware_in_debian: true    # firmware-qcom-soc carries qcom/x1e80100/LENOVO/83ED/
+    # qcom/x1e80100/LENOVO/83ED/ but cdsp_dtbs.elf (only in sid's firmware-qcom-dsp, as
+    # of December 2026), so its compute DSP does not start; nothing else needs it yet
+    firmware_in_debian: true
     menu: Yoga Slim 7x
     smbios: ^83ED
-  - name: ASUS Vivobook S15
-    dtb: qcom/x1e80100-asus-vivobook-s15.dtb
-    firmware_in_debian: false
   - name: Dell XPS 13 9345
     dtb: qcom/x1e80100-dell-xps13-9345.dtb
+    # qcom/x1e80100/dell/xps13-9345/ in trixie-backports only, but qcvss8380.mbn (video
+    # decoding); the product name is Dell's usual one, unchecked on the machine
+    firmware_in_debian: true
+    menu: Dell XPS 13 9345
+    smbios: ^XPS 13 9345
+  - name: ASUS Vivobook S15
+    dtb: qcom/x1e80100-asus-vivobook-s15.dtb
+    firmware_in_debian: false   # its audio topology only
+  - name: ASUS Zenbook A14 (UX3407RA)
+    dtb: qcom/x1e80100-asus-zenbook-a14.dtb
     firmware_in_debian: false
-  - name: HP OmniBook X 14
+  - name: Dell Inspiron 14 Plus 7441
+    dtb: qcom/x1e80100-dell-inspiron-14-plus-7441.dtb
+    firmware_in_debian: false
+  - name: Dell Latitude 7455
+    dtb: qcom/x1e80100-dell-latitude-7455.dtb
+    firmware_in_debian: false
+  - name: HONOR MagicBook Art 14
+    dtb: qcom/x1e80100-honor-magicbook-art-14.dtb
+    firmware_in_debian: false
+  - name: HP EliteBook Ultra G1q
+    dtb: qcom/x1e80100-hp-elitebook-ultra-g1q.dtb
+    firmware_in_debian: false
+  - name: HP OmniBook X 14 (fe0)
     dtb: qcom/x1e80100-hp-omnibook-x14.dtb
     firmware_in_debian: false
-  - name: Microsoft Surface Laptop 7 (13 inch)
+  - name: Medion SPRCHRGD 14 S1
+    dtb: qcom/x1e80100-medion-sprchrgd-14-s1.dtb
+    firmware_in_debian: false
+  - name: Microsoft Surface Laptop 7 (13.8 inch)
     dtb: qcom/x1e80100-microsoft-romulus13.dtb
     firmware_in_debian: false
   - name: Microsoft Surface Laptop 7 (15 inch)
     dtb: qcom/x1e80100-microsoft-romulus15.dtb
+    firmware_in_debian: false
+  - name: Microsoft Surface Pro 11 (OLED, X Elite)
+    dtb: qcom/x1e80100-microsoft-denali-oled.dtb
+    firmware_in_debian: false
+  - name: Microsoft Surface Pro 11 (LCD, X Plus X1P64100)
+    dtb: qcom/x1p64100-microsoft-denali.dtb
+    firmware_in_debian: false
+  - name: Lenovo IdeaCentre Mini x (01Q8X10), a desktop
+    dtb: qcom/hamoa-lenovo-ideacentre-mini-01q8x10.dtb
+    firmware_in_debian: false
+  - name: Snapdragon Dev Kit for Windows (X1E001DE), a desktop
+    dtb: qcom/x1e001de-devkit.dtb
     firmware_in_debian: false
 notes: >
   Boots Debian 13 with the kernel from trixie-backports (the Debian wiki documents a
@@ -66,8 +112,10 @@ notes: >
   the device tree must be handed to the kernel by the boot loader, which the patina
   arm64 image's boot menu does for the models with `menu`, Secure Boot off). Upstream,
   NVMe, keyboard, touchpad, display including external outputs, GPU and wifi work;
-  audio has no speaker protection; suspend drains the battery within a day; bluetooth
-  and the camera still need an out-of-tree branch. Debian 13's own firmware package
-  covers the T14s Gen 6 (either screen) and the Yoga Slim 7x; the others need firmware
-  from the machine's Windows partition, which patina neither ships nor has a helper
-  for yet.
+  audio has no speaker protection; suspend drains the battery within a day. Bluetooth
+  works where the tree has a node for it (not the T14s, whose tree has none yet), and
+  the camera needs an out-of-tree branch. trixie-backports' firmware covers the T14s
+  Gen 6 (either screen), the Yoga Slim 7x and the Dell XPS 13 9345, as far as each
+  tree asks; the others need firmware from the machine's Windows partition, which
+  patina neither ships nor has a helper for yet (Debian's qcom-firmware-extract, in
+  forky and sid, does that; README).

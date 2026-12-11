@@ -165,12 +165,15 @@ system_in_place() {
 # /sys/class/dmi/id (PATINA_DMI overrides the directory) all equal the firmware's, and
 # those whose detect_compatible is one of the strings the machine's device tree calls
 # itself compatible with (/sys/firmware/devicetree/base, PATINA_DEVICETREE overrides
-# it); a device with both must match both. A device with neither is never detected;
-# its README says what to do by hand.
+# it); a device with both must match both, and its `arch` the machine's (uname -m,
+# PATINA_MACHINE overrides it): an x86_64 machine's product name on an ARM one is not
+# that machine. A device with neither is never detected; its README says what to do by
+# hand.
 detected_devices() {
   local dmi="${PATINA_DMI:-/sys/class/dmi/id}" f key value match compatible
-  local tree="${PATINA_DEVICETREE:-/sys/firmware/devicetree/base}"
+  local tree="${PATINA_DEVICETREE:-/sys/firmware/devicetree/base}" machine="${PATINA_MACHINE:-$(uname -m)}"
   for f in "$PATINA_PATH"/devices/[a-z]*/device.yaml; do
+    [[ "$(yq eval '.arch' "$f")" == "$machine" ]] || continue
     compatible="$(yq eval '.detect_compatible // ""' "$f")"
     [[ -n "$compatible" ]] || yq eval -e '.detect | length > 0' "$f" > /dev/null 2>&1 || continue
     match=1
@@ -461,13 +464,21 @@ small_hint() {
     then " (" + $l.small_hint + ")" else "" end' "$PATINA_PATH/defaults/settings.yaml"
 }
 
+# Does Ollama run its models on the processor here? It uses an NVIDIA card (its driver's
+# /proc/driver/nvidia) or an AMD one (ROCm's /dev/kfd), and nothing else by default: no
+# ARM machine but NVIDIA's, no laptop's integrated graphics.
+ollama_on_cpu() {
+  [[ ! -e /proc/driver/nvidia/version && ! -e /dev/kfd ]]
+}
+
 # The warning about the agent's model, said after the install and by `patina ai`: a small
-# local model's small_note, a cloud provider's note (a US service's). ai_note local
-# <model> | cloud <provider>
+# local model's small_note, a local model's cpu_note where it runs on the processor, a
+# cloud provider's note (a US service's). ai_note local <model> | cloud <provider>
 ai_note() {
   local settings="$PATINA_PATH/defaults/settings.yaml" note
   if [[ "$1" == local ]]; then
     [[ -z "$(small_hint "$2")" ]] || say "ai: $2 $(yq eval '.ai.local.small_note' "$settings")"
+    ! ollama_on_cpu || say "ai: $2 $(yq eval '.ai.local.cpu_note' "$settings")"
   else
     note="$(P="$2" yq eval '.ai.cloud.providers[] | select(.id == strenv(P)) | .note // ""' "$settings")"
     [[ -z "$note" ]] || say "ai: $note"

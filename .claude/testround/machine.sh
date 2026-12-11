@@ -10,6 +10,7 @@ usage: machine.sh image [--rebuild]   build patina-tr:latest (once; --rebuild an
        machine.sh sh <name> [cmd…]    a shell (or a command) as the user patina in it
        machine.sh down <name>         remove it
        machine.sh services [down]     a Nextcloud and a mail server for every machine
+       TR_ARCH=arm64 machine.sh …      the same with arm64 machines (qemu-user on x86_64)
 
 Runs on the host with Docker. The image is Path A from the checkouts beside this one:
 PATINA_SRC (default: this repository) is copied to ~/.local/share/patina and
@@ -34,9 +35,33 @@ KORTEX_SRC="${KORTEX_SRC:-$(cd "$PATINA_SRC/.." && pwd)/kortex}"
 api_url="${TR_API_URL:-https://api.franconia.ai/v1}"
 api_model="${TR_API_MODEL:-Qwen 3.8 27B}"
 ca="${TR_CA:-/root/.ccr/ca-bundle.crt}"
-image=patina-tr:latest
+# TR_ARCH=arm64 builds and starts arm64 machines (patina-tr-arm64:latest) under
+# qemu-user on an x86_64 host: slow, but Path A runs as on an ARM machine.
+arch="${TR_ARCH:-amd64}"
+case "$arch" in
+  amd64) image=patina-tr:latest ;;
+  arm64) image=patina-tr-arm64:latest ;;
+  *) echo "machine.sh: TR_ARCH is amd64 or arm64" >&2; exit 2 ;;
+esac
+base="debian:13-$arch"
 
 docker_up() {
+  # An arm64 machine on another architecture needs the kernel to hand its programs to
+  # qemu-user (Debian's and Ubuntu's qemu-user-static ship the rule), with the flag C,
+  # without which sudo, being setuid, does not become root.
+  local rule=/proc/sys/fs/binfmt_misc/qemu-aarch64 conf=/usr/lib/binfmt.d/qemu-aarch64.conf
+  if [[ "$arch" == arm64 && "$(uname -m)" != aarch64 ]] &&
+    ! grep -qs '^flags:.*C' "$rule"; then
+    [[ -e /proc/sys/fs/binfmt_misc/register ]] ||
+      mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
+    [[ -s "$conf" ]] || {
+      echo "machine.sh: arm64 needs qemu-user-static (apt-get install qemu-user-static)" >&2
+      exit 1
+    }
+    [[ -e "$rule" ]] && echo -1 > "$rule"
+    # The rule's last field holds its flags: P, O and F from the package, then C.
+    sed -E 's/:[A-Z]*$/:POCF/' "$conf" > /proc/sys/fs/binfmt_misc/register
+  fi
   docker info > /dev/null 2>&1 && return
   (dockerd > /tmp/dockerd.log 2>&1 &)
   for _ in $(seq 30); do docker info > /dev/null 2>&1 && return; sleep 1; done
@@ -62,11 +87,15 @@ build() {
   mapfile -t args < <(run_args)
   docker rm -f "$c" > /dev/null 2>&1 || true
   # Docker Hub limits anonymous pulls (429); Google's mirror of it serves the same image.
-  if ! docker image inspect debian:13 > /dev/null 2>&1 && ! docker pull -q debian:13 > /dev/null; then
-    docker pull -q mirror.gcr.io/library/debian:13 > /dev/null
-    docker tag mirror.gcr.io/library/debian:13 debian:13
+  if ! docker image inspect "$base" > /dev/null 2>&1; then
+    if docker pull -q --platform "linux/$arch" debian:13 > /dev/null; then
+      docker tag debian:13 "$base"
+    else
+      docker pull -q --platform "linux/$arch" mirror.gcr.io/library/debian:13 > /dev/null
+      docker tag mirror.gcr.io/library/debian:13 "$base"
+    fi
   fi
-  docker run -d --name "$c" "${args[@]}" debian:13 sleep infinity > /dev/null
+  docker run -d --name "$c" --platform "linux/$arch" "${args[@]}" "$base" sleep infinity > /dev/null
   docker exec -i "$c" bash -euo pipefail << 'IN'
 # docker exec starts with umask 0000, which leaves files world-writable: sudo ignores a
 # sudoers file that is.
@@ -143,8 +172,10 @@ case "$cmd" in
     docker_up
     mapfile -t args < <(run_args)
     docker rm -f "tr-$2" > /dev/null 2>&1 || true
-    docker run -d --name "tr-$2" --hostname "tr-$2" "${args[@]}" "$image" sleep infinity > /dev/null
+    docker run -d --name "tr-$2" --hostname "tr-$2" --platform "linux/$arch" "${args[@]}" "$image" sleep infinity > /dev/null
     docker exec "tr-$2" bash -c 'umask 022; update-ca-certificates > /dev/null 2>&1; mkdir -p /run/dbus; rm -f /run/dbus/pid; dbus-daemon --system --fork'
+    # sudo looks the machine's name up at each run; with the host's network /etc/hosts lacks it.
+    docker exec "tr-$2" sh -c "grep -qw 'tr-$2' /etc/hosts || echo '127.0.1.1 tr-$2' >> /etc/hosts"
     # The README's last step of Path A, by hand: patina on PATH.
     docker exec -u patina "tr-$2" ln -sf /home/patina/.local/share/patina/bin/patina /home/patina/.local/bin/patina
     # The image may be days older than the working trees: they are copied in again and

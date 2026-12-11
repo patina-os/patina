@@ -49,16 +49,25 @@ Its messaging, memory and scheduler stay as shipped until you run `hermes setup`
 ## Where the model runs
 
 **Local (Ollama).** Setup offers the models that fit your memory and recommends one:
-Nemotron 3.5 Bolt E4B from 16 GB, Ministral 3 3B below that.
+Nemotron 3.5 Bolt E4B from 16 GB, Ministral 3 3B below that (Qwen 3.5 4B with
+Hermes). A machine with less than 8 GB gets no local model; take a cloud provider.
+Memory counts as sold: a 16 GB laptop that reports 15.4 GB counts as 16. The memory
+includes the model's context window: Ollama gives opencode 32,768 tokens, and Hermes
+asks for 65,536, its least, so with Hermes some models need more.
 
-| Model | Memory from | Download |
-|---|---|---|
-| Nemotron 3.5 Bolt E4B (NVIDIA, made for agents) | 16 GB | 8 GB |
-| Ministral 3 3B (Mistral) | any | 3 GB |
-| Qwen 3.5 4B (Alibaba) | 8 GB | 4 GB |
-| Ministral 3 8B (Mistral) | 12 GB | 6 GB |
-| Qwen 3.5 9B (Alibaba) | 16 GB | 7 GB |
-| Ministral 3 14B (Mistral), the one large model | 20 GB | 9 GB |
+| Model | Memory from | With Hermes | Download |
+|---|---|---|---|
+| Nemotron 3.5 Bolt E4B (NVIDIA, made for agents) | 16 GB | 16 GB | 8 GB |
+| Ministral 3 3B (Mistral) | 8 GB | 12 GB | 3 GB |
+| Qwen 3.5 4B (Alibaba) | 8 GB | 8 GB | 4 GB |
+| Ministral 3 8B (Mistral) | 12 GB | 16 GB | 6 GB |
+| Qwen 3.5 9B (Alibaba) | 16 GB | 16 GB | 7 GB |
+| Ministral 3 14B (Mistral), the one large model | 20 GB | 24 GB | 9 GB |
+
+Ollama runs a model on an NVIDIA or AMD graphics card. Without one, on a laptop's
+integrated graphics and on every ARM computer but NVIDIA's, the model runs on the
+processor, and an answer takes a minute or more (on a Raspberry Pi, several). The
+model question and `patina ai` say so; a cloud provider answers in seconds.
 
 All but Ministral 3 14B are small models: they get commands and facts wrong more often.
 Read what they propose. The list lives in `ai.local.models` in
@@ -66,7 +75,8 @@ Read what they propose. The list lives in `ai.local.models` in
 
 Your requests stay on the machine. Around them, opencode fetches its model list from
 `models.opencode.ai`, the provider package from npm on its first request, and KRunner
-keeps your last queries. Ollama and a model take several GB.
+keeps your last queries. Ollama takes a few GB of disk (2.3 GB on ARM, most of it
+libraries for NVIDIA cards), and the model as much as its download.
 
 **Cloud.** Pick a provider at the welcome's first step after install, or with
 `patina ai login`. The install and first boot ask for no key.

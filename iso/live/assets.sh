@@ -147,7 +147,7 @@ tpl[AI_TAG]=model tpl[AI_ASK]="" tpl[AI_DEMO]=1
 for id in $(yq eval '.items[].id' "$chooser"); do
   tpl[AI_NAME]="$(yq eval ".items[] | select(.id == \"$id\") | .name" "$chooser")"
   case "$id" in
-    local) tpl[AI_DETAIL]="Ollama · $(yq eval '.ai.local.models[0].model' "$settings")" ;;
+    local) tpl[AI_DETAIL]="Ollama · a model that fits the memory" ;;
     cloud) tpl[AI_DETAIL]="$(yq eval '.ai.cloud.providers[0].name' "$settings") first · picked at first login" ;;
   esac
   render "$templates/calamares/ai.svg" "$tmp/ai-$id.svg"

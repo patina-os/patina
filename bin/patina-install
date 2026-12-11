@@ -192,6 +192,9 @@ ask() {
         lines=()
         for mode in local cloud; do
           b="$(ai_bundle "$mode" "$agent")" || continue
+          # No local model on a machine none of them fits (a 4 GB Raspberry Pi).
+          [[ "$mode" == cloud ]] || yq eval -e "[.ai.local.models[] | select($(model_memory) <= $(memory_gb))] |
+            length > 0" "$PATINA_PATH/defaults/settings.yaml" > /dev/null || continue
           lines+=("$(printf '%-6s %s' "$mode" "$(yq eval '.description' "$PATINA_PATH/manifest/bundles/$b.yaml")")")
         done
         now=""
@@ -211,11 +214,13 @@ ask() {
         [[ "$ai" == local && $ask_model -eq 1 ]] || continue
         # A small model carries its hint: it gets commands and facts wrong more often.
         mapfile -t lines < <(yq eval ".ai.local.small_hint as \$h | [.ai.local.models[] |
-          select(.min_memory_gb <= $(memory_gb))][] | (.model + \"|\" + .name +
+          select($(model_memory) <= $(memory_gb))][] | (.model + \"|\" + .name +
           (if .small then \" · \" + \$h else \"\" end))" "$PATINA_PATH/defaults/settings.yaml" |
           awk -F'|' '{ printf "%-24s %s\n", $1, $2 }')
         mapfile -t lines < <(mark_now "$(cat "$PATINA_STATE/ai-model" 2> /dev/null || true)" "${lines[@]}")
-        if ! choice="$(pick --back "$back" "Local model (the ones $(memory_gb) GB of memory fits, the default first)" "${lines[@]}")"; then
+        title="Local model (the ones $(memory_gb) GB of memory fits, the default first)"
+        ! ollama_on_cpu || title+=$'\n'"On the processor here, with no graphics card Ollama can use: slow"
+        if ! choice="$(pick --back "$back" "$title" "${lines[@]}")"; then
           step="${asked[-1]}"
           unset 'asked[-1]'
           continue
@@ -239,9 +244,21 @@ ask() {
   tui=1
 }
 
-# This machine's memory in whole gigabytes, rounded.
+# This machine's memory in whole gigabytes, as sold: the kernel and the firmware keep
+# part of it, so a 16 GB laptop reports 15.2 to 15.7 GiB, and the next whole number up
+# is its size.
 memory_gb() {
-  awk '/^MemTotal:/ { print int($2 / 1048576 + 0.5) }' /proc/meminfo
+  awk '/^MemTotal:/ { g = $2 / 1048576; n = int(g); print (g > n ? n + 1 : n) }' /proc/meminfo
+}
+
+# The memory a local model needs with this agent's context window (yq, for a model of
+# ai.local.models): Hermes asks for twice opencode's.
+model_memory() {
+  if [[ "$agent" == hermes ]]; then
+    echo '(.hermes_min_memory_gb // .min_memory_gb)'
+  else
+    echo '.min_memory_gb'
+  fi
 }
 
 # The Ollama model: PATINA_AI_MODEL, else the one the last install recorded, else the
@@ -249,7 +266,7 @@ memory_gb() {
 local_model() {
   local m="${PATINA_AI_MODEL:-}"
   [[ -n "$m" ]] || m="$(cat "$PATINA_STATE/ai-model" 2> /dev/null || true)"
-  [[ -n "$m" ]] || m="$(yq eval "[.ai.local.models[] | select(.min_memory_gb <= $(memory_gb))][0].model // \"\"" \
+  [[ -n "$m" ]] || m="$(yq eval "[.ai.local.models[] | select($(model_memory) <= $(memory_gb))][0].model // \"\"" \
     "$PATINA_PATH/defaults/settings.yaml")"
   echo "$m"
 }
@@ -331,6 +348,23 @@ install_packages() {
   backend_run refresh
   backend_run install "${missing[@]}"
   changed
+}
+
+install_device_packages() {
+  local -a missing=()
+  local p
+  for p in "${device_packages[@]}"; do
+    package_installed "$p" || missing+=("$p")
+  done
+  [[ ${#missing[@]} -gt 0 ]] || return 0
+  say "packages: installing ${missing[*]} for this machine"
+  backend_run refresh
+  if backend_run install "${missing[@]}"; then
+    changed
+    return
+  fi
+  warn "packages: not installed: ${missing[*]}; this machine's firmware comes from Debian's non-free-firmware area: add it to Components in /etc/apt/sources.list.d/debian.sources (or to each line of /etc/apt/sources.list) and run patina install again"
+  failed=1
 }
 
 install_flatpaks() {
@@ -483,8 +517,8 @@ install_upstream() {
 # commands run once when a file changed and the machine is booted with systemd; a
 # container gets the files only.
 install_system() {
-  local dir src dest changed_here=0 cmd first d splash menu wallpaper stamp out n
-  local -a dirs=("$PATINA_PATH/defaults/system") held=() unwanted=()
+  local dir src dest changed_here=0 cmd first d splash menu wallpaper stamp out n unit
+  local -a dirs=("$PATINA_PATH/defaults/system") held=() unwanted=() restart=()
   for d in "${devices[@]}"; do
     [[ ! -d "$PATINA_PATH/devices/$d/system" ]] || dirs+=("$PATINA_PATH/devices/$d/system")
   done
@@ -524,6 +558,8 @@ install_system() {
         continue
       fi
       say "system: writing $dest"
+      # A drop-in of a service (/etc/systemd/system/<unit>.d/) counts once it restarts.
+      [[ ! "$dest" =~ ^/etc/systemd/system/([^/]+\.service)\.d/ ]] || restart+=("${BASH_REMATCH[1]}")
       # A script the system runs (a device's /etc/grub.d entry) stays executable.
       if [[ -x "$src" ]]; then
         backend_run system.write_script "$src" "$dest"
@@ -619,6 +655,12 @@ install_system() {
       failed=1
     fi
   done < <(yq eval '.system.apply[]' "$BACKEND")
+  for unit in "${restart[@]}"; do
+    # Only a service that is there and running: try-restart leaves a stopped one stopped.
+    systemctl cat "$unit" > /dev/null 2>&1 || continue
+    say "system: restarting $unit"
+    backend_run system.restart "$unit" || { warn "system: restarting $unit failed"; failed=1; }
+  done
 }
 
 # Settings merged into applications' own files, from defaults/apps.yaml, for the apps
@@ -685,7 +727,7 @@ install_opencode() {
   [[ ! -f "$own_file" ]] || own="$own_file"
   if [[ "$ai" == local ]]; then
     local_tag="$(local_model)"
-    [[ -n "$local_tag" ]] || die "no model of ai.local.models fits this machine"
+    [[ -n "$local_tag" ]] || die "no local model fits $(memory_gb) GB of memory (ai.local.models in defaults/settings.yaml); take a cloud provider (PATINA_AI=cloud)"
     model="ollama/$local_tag"
   else
     provider="$(cloud_provider opencode)"
@@ -797,9 +839,10 @@ install_hermes() {
   local gate="$PATINA_PATH/bin/patina ai gate" allowed="${HERMES_HOME:-$HOME/.hermes}/shell-hooks-allowlist.json"
   local file="$home/config.yaml" settings="$PATINA_PATH/defaults/settings.yaml"
   if [[ "$ai" == local ]]; then
-    [[ -n "$(local_model)" ]] || die "no model of ai.local.models fits this machine"
+    [[ -n "$(local_model)" ]] || die "no local model fits $(memory_gb) GB of memory (ai.local.models in defaults/settings.yaml); take a cloud provider (PATINA_AI=cloud)"
     entry="$(MODEL="$(local_model)" yq eval -n -o=json -I=0 \
-      '{"provider": "custom", "default": strenv(MODEL), "base_url": "http://127.0.0.1:11434/v1", "api_key": "ollama"}')"
+      '{"provider": "custom", "default": strenv(MODEL), "base_url": "http://127.0.0.1:11434/v1", "api_key": "ollama",
+        "ollama_num_ctx": 65536}')"
   else
     provider="$(cloud_provider hermes)"
     entry="$(P="$provider" yq eval -e -o=json -I=0 '.ai.cloud.providers[] | select(.id == strenv(P)) | .hermes.model' \
@@ -1051,10 +1094,13 @@ main() {
 
   mapfile -t packages < <(bundle_items packages "${bundles[@]}")
   # The device glue of devices/ for this machine: its packages and its system files.
+  # Its packages are mostly firmware, from an area of the archive a machine may lack,
+  # so they install apart and a missing one does not stop the rest.
+  device_packages=()
   mapfile -t devices < <(detected_devices)
   for b in "${devices[@]}"; do
     say "device: $(yq eval '.name' "$PATINA_PATH/devices/$b/device.yaml") (devices/$b/)"
-    mapfile -t -O "${#packages[@]}" packages < \
+    mapfile -t -O "${#device_packages[@]}" device_packages < \
       <(yq eval '.extra_packages[]?' "$PATINA_PATH/devices/$b/device.yaml")
   done
   mapfile -t flatpaks < <(bundle_items flatpaks "${bundles[@]}")
@@ -1070,6 +1116,8 @@ main() {
   done
   section system
   install_system
+  # After the system files: a device's apt pin there says where its firmware comes from.
+  install_device_packages
   install_apps
   section "ai agent"
   install_ai

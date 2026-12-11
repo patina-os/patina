@@ -15,7 +15,8 @@ usage: patina ai [status] | on [opencode|hermes] [local|cloud] | login | off | c
 
   status      the agent this machine has (the default)
   on local    the agent with a model Ollama runs on this computer: a few GB of disk,
-              best with 16 GB of memory; PATINA_AI_MODEL=<tag> picks the model
+              8 GB of memory, best with 16 GB and a graphics card (on the processor
+              an answer takes a minute or more); PATINA_AI_MODEL=<tag> picks the model
   on cloud    the agent with a provider you log in to: on a terminal it asks which, as
               login does; otherwise PATINA_AI_PROVIDER=<id>, or the first of
               ai.cloud.providers in defaults/settings.yaml, and login later

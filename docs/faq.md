@@ -32,12 +32,17 @@ add-on.
 
 **Does it run on ARM?**
 Yes, aarch64 is first-class: every change runs in an aarch64 container in CI. The arm64
-image has boot entries for Snapdragon X Elite laptops; real hardware also starts with the
-Raspberry Pi 4. Never a separate ARM edition. See [hardware.md](hardware.md).
+image starts on Arm machines and VMs with UEFI, and has boot entries for Snapdragon X
+Elite laptops and the ThinkPad X13s (Secure Boot off). A Raspberry Pi 4 or 5 does not
+start it (its boot ROM reads its own firmware): there, Debian's own Pi image and then
+Path A ([devices/raspberry-pi-4/](../devices/raspberry-pi-4/README.md)). Never a
+separate ARM edition. See [hardware.md](hardware.md).
 
 **And on a Mac?**
-Apple Silicon: in a VM today, Debian 13 for arm64 in UTM, then
-[Path A](../README.md#install). Natively once Debian's kernel supports these Macs.
+Apple Silicon: in a VM today, UTM in its QEMU mode (not Apple Virtualization), from
+patina's arm64 image or Debian 13's arm64 netinst and then
+[Path A](../README.md#install); [vm-run.md](vm-run.md#on-an-arm-computer) has the
+settings. Natively once Debian's kernel supports these Macs.
 
 **Can I use it on Fedora or openSUSE?**
 Not yet. The package manifest is base-agnostic by design, but other backends come only

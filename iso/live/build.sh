@@ -76,7 +76,10 @@ for f in "$repo"/devices/[a-z]*/device.yaml; do
   printf 'submenu "%s..." {\n\tsource /boot/grub/theme.cfg\n' "$(yq eval '.menu // .name' "$f")" \
     >> "$grub/devices-all.cfg"
   while IFS=$'\t' read -r label tree smbios; do
-    entry="$(printf 'menuentry "Install on %s" {\n\tdevicetree /boot/dtb/%s\n\tlinux\t%s %s %s patina.device=%s patina.devicetree=%s\n\tinitrd\t%s\n}' \
+    # With Secure Boot on, Debian's signed GRUB refuses the tree (lockdown) and would
+    # start the kernel without it, to a black screen: the entry says so instead.
+    # shellcheck disable=SC2016  # $lockdown is GRUB's variable, read at boot
+    entry="$(printf 'menuentry "Install on %s" {\n\tif [ "$lockdown" = y ]; then\n\t\techo "Secure Boot is on, and GRUB loads no device tree while it is."\n\t\techo "Turn Secure Boot off in the firmware setup, then start from the stick again."\n\t\tsleep --interruptible 60\n\telse\n\t\tdevicetree /boot/dtb/%s\n\t\tlinux\t%s %s %s patina.device=%s patina.devicetree=%s\n\t\tinitrd\t%s\n\tfi\n}' \
       "$label" "$tree" @KERNEL_LIVE@ @APPEND_LIVE@ "$params" "$slug" "$tree" @INITRD_LIVE@)"
     printf '%s\n' "$entry" >> "$grub/devices-all.cfg"
     # shellcheck disable=SC2016  # $patina_product is GRUB's variable, read at boot
