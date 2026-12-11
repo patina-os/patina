@@ -228,7 +228,9 @@ check_sources() {
     keyring="$(R="$recipe" yq eval '.[strenv(R)].keyring' "$PATINA_PATH/manifest/upstream.yaml")"
     host="${url#*://}"
     host="${host%%/*}"
-    if ! curl -fsSI -m 15 "$url/dists/$suite/InRelease" > /dev/null 2>&1; then
+    # apt reads InRelease, or Release where a repository has none (Claude Desktop's).
+    if ! curl -fsSI -m 15 "$url/dists/$suite/InRelease" > /dev/null 2>&1 &&
+      ! curl -fsSI -m 15 "$url/dists/$suite/Release" > /dev/null 2>&1; then
       bad "$recipe: its repository ($host) cannot be reached, so it gets no updates; check your network, then patina update"
       continue
     fi

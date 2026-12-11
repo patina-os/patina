@@ -1,0 +1,11 @@
+# patina: on a Snapdragon 8cx Gen 3 laptop the firmware comes from trixie-backports
+# where apt's sources have it: Debian 13's own lacks the ThinkPad X13s's video
+# decoder (qcvss8280.mbn), and the arm64 image installs the kernel and firmware of
+# backports. At the priority of Debian 13's own archive, the newer version wins, here
+# and at each apt upgrade; without trixie-backports in apt's sources this does nothing.
+# Source: devices/snapdragon-8cx-gen3/system/ in the patina checkout; `patina install`
+# writes it on these laptops before it installs their firmware, and the arm64 image's
+# installer before the first boot.
+Package: firmware-qcom-soc firmware-qcom-dsp firmware-atheros
+Pin: release n=trixie-backports
+Pin-Priority: 500

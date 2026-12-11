@@ -25,6 +25,8 @@ system:   # untested, like the rest of this file; the files under defaults/syste
   write: sudo install -D -m 0644
   write_private: sudo install -D -m 0440
   remove: sudo rm -f
+  # A service whose drop-in changed while it runs (Ollama's context window), restarted.
+  restart: sudo systemctl try-restart
   apply:
     - sudo systemctl daemon-reload
     - sudo sysctl --system

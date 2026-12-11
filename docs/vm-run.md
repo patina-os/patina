@@ -28,6 +28,24 @@ Any hypervisor works. The commands below run inside the VM.
 - [ ] network with internet access (Debian's mirrors, Flathub, GitHub, Nextcloud's apt
   repository)
 
+### On an Arm computer
+
+The same run in an aarch64 VM: on a Mac with Apple Silicon, on a Snapdragon laptop or
+on an Arm Linux machine. patina detects QEMU's Arm machine (`devices/qemu-arm-vm/`) and
+installs its guest tools itself; other hypervisors are rows of `docs/hardware.md`.
+
+- [ ] aarch64 with UEFI: UTM in its QEMU mode (Virtualize, Linux, without "Use Apple
+  Virtualization"), or QEMU's `virt` machine with the edk2 firmware for aarch64 (on
+  Windows on Arm, QEMU with WHPX)
+- [ ] a display with GPU acceleration where offered (UTM: `virtio-gpu-gl-pci`)
+- [ ] the disk on NVMe, as above; UTM's Apple Virtualization mode offers virtio only
+- [ ] in step 2, the Debian 13 netinst for arm64; in step 2b, `patina-arm64.hybrid.iso`,
+  whose first entry is Install patina: the Snapdragon submenu is for those laptops alone
+- [ ] after the install: `patina doctor` names "QEMU arm64 virtual machine", and copy
+  and paste works in the Plasma X11 session the login screen starts there; under
+  another hypervisor, install its guest tools by hand (VMware: `open-vm-tools-desktop`,
+  Hyper-V: `hyperv-daemons`) and name them in the report
+
 ## 2. Debian 13
 
 - [ ] the current Debian 13 netinst image for amd64

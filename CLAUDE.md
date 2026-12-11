@@ -314,9 +314,11 @@ packs. Audience: developers and privacy-minded users in the EU.
   image boots the laptops whose
   firmware gives Linux no description of the hardware (the Snapdragon X Elite ones;
   November 2026, a decision of the maintainer's, in place of "the image cannot boot
-  them", so that a tester needs no Debian written by hand): its kernel is the one of
-  `trixie-backports`, on every arm64 install, since Debian 13's is older than these
-  laptops; its boot menu has an entry per model, from the device's data, which loads
+  them", so that a tester needs no Debian written by hand; the 8cx Gen 3 ones, such as
+  the ThinkPad X13s, since the ARM test round of December 2026): its kernel is the one
+  of `trixie-backports`, on every arm64 install, since Debian 13's is older than these
+  laptops, and so is their firmware, pinned by the image and by the device's files
+  alike; its boot menu has an entry per model, from the device's data, which loads
   the model's device tree (Secure Boot off, since GRUB loads none while it is on); and
   its installer writes the device's system files and the tree's name to the disk,
   because the first boot, where Path A would write them, cannot happen without them.

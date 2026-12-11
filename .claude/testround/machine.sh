@@ -174,6 +174,8 @@ case "$cmd" in
     docker rm -f "tr-$2" > /dev/null 2>&1 || true
     docker run -d --name "tr-$2" --hostname "tr-$2" --platform "linux/$arch" "${args[@]}" "$image" sleep infinity > /dev/null
     docker exec "tr-$2" bash -c 'umask 022; update-ca-certificates > /dev/null 2>&1; mkdir -p /run/dbus; rm -f /run/dbus/pid; dbus-daemon --system --fork'
+    # sudo looks the machine's name up at each run; with the host's network /etc/hosts lacks it.
+    docker exec "tr-$2" sh -c "grep -qw 'tr-$2' /etc/hosts || echo '127.0.1.1 tr-$2' >> /etc/hosts"
     # The README's last step of Path A, by hand: patina on PATH.
     docker exec -u patina "tr-$2" ln -sf /home/patina/.local/share/patina/bin/patina /home/patina/.local/bin/patina
     # The image may be days older than the working trees: they are copied in again and

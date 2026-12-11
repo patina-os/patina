@@ -187,6 +187,8 @@ jobs:
           }
           mkdir dmi
           yq eval '.detect.product_name' devices/try-patina-windows/device.yaml > dmi/product_name
+          # The device is an x86_64 machine's; on aarch64 the container plays one.
+          export PATINA_MACHINE=x86_64
           PATINA_DMI="$PWD/dmi" bin/patina theme set "$theme"
           test -s "$images/1920x1080.png"
           test ! -e "$images/3840x2160.png"
@@ -194,6 +196,7 @@ jobs:
           PATINA_DMI="$PWD/dmi" bin/patina theme set "$theme" | tee again.txt
           grep -q 'theme: nothing to do' again.txt
           rm -r dmi
+          unset PATINA_MACHINE
           bin/patina theme set "$theme"
           test -s "$images/3840x2160.png"
           test ! -e "$images/1920x1080.png"
@@ -520,9 +523,10 @@ jobs:
         # A ThinkPad T14s Gen 6 made of a fake device tree (its compatible strings, as
         # its .dts lists them). With main alone in the sources its firmware cannot come:
         # the install says which area to add and does the rest; with non-free-firmware
-        # it installs it and writes the device's files, and doctor checks the tree's
-        # name and that a kernel carries it. The device's GRUB script then copies the
-        # newest kernel's tree, from Debian's new place (modules/<version>/dtb).
+        # and trixie-backports it installs it from backports, as the device's apt pin
+        # says, and writes the device's files, and doctor checks the tree's name and
+        # that a kernel carries it. The device's GRUB script then copies the newest
+        # kernel's tree, from Debian's new place (modules/<version>/dtb).
         if: matrix.arch == 'aarch64'
         run: |
           dt="$PWD/fake-dt"
@@ -537,10 +541,14 @@ jobs:
           grep -q 'not installed: firmware-qcom-soc firmware-atheros; .*non-free-firmware' \
             no-firmware.txt
           grep -q 'finished with errors' no-firmware.txt   # the rest ran to the end
+          test -s /etc/apt/preferences.d/patina-snapdragon-x-elite   # before the firmware
           sed -i 's/^Components: main$/Components: main non-free-firmware/' \
             /etc/apt/sources.list.d/debian.sources
+          sed 's/^Suites: .*/Suites: trixie-backports/' /etc/apt/sources.list.d/debian.sources |
+            awk -v RS= -v ORS='\n\n' 'NR == 1' > /etc/apt/sources.list.d/backports.sources
           bin/patina install --unattended | tee firmware.txt
           dpkg-query -W firmware-qcom-soc firmware-atheros
+          dpkg-query -W -f '${Version}\n' firmware-qcom-soc | grep -q '~bpo13'
           test -x /etc/grub.d/09_patina-devicetree
           test -s /etc/default/grub.d/patina-snapdragon-x-elite.cfg
           test -s /etc/initramfs-tools/conf.d/zz-patina-snapdragon-x-elite.conf

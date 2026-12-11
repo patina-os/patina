@@ -1,0 +1,37 @@
+# Raspberry Pi 5 (docs/roadmap.md, Phase 4). Data only, like the Pi 4's: Debian's
+# 13-backports Raspberry Pi image carries the firmware, kernel and device tree. Debian
+# 13's own kernel (6.12) has a Pi 5 tree with the SD card alone (no PCIe, so no USB,
+# network or HDMI); the kernel of trixie-backports (7.3) has the whole board.
+name: Raspberry Pi 5
+slug: raspberry-pi-5
+arch: aarch64
+status: untested
+base_image: https://cloud.debian.org/images/cloud/trixie-backports/latest/debian-13-backports-raspi-arm64.tar.xz
+detect_compatible: brcm,bcm2712
+# No GRUB: the parameters are in system/default/raspi-extra-cmdline (raspberry-pi-4).
+kernel_params: []
+extra_packages:         # in Debian's image already; doctor checks them
+  - raspi-firmware
+  - firmware-brcm80211
+  - bluez-firmware
+models:                 # trees of the backports kernel; the firmware picks one itself
+  - name: Raspberry Pi 5 (stepping C1)
+    dtb: broadcom/bcm2712-rpi-5-b.dtb
+    firmware_in_debian: true
+  - name: Raspberry Pi 5 (stepping D0, the newer boards)
+    dtb: broadcom/bcm2712-d-rpi-5-b.dtb
+    firmware_in_debian: true
+settings:
+  speed:
+    wallpaper_size: 1920x1080
+    file_indexing: "off"
+welcome: A Raspberry Pi is slower than a PC; give an app a moment to open.
+notes: >
+  Boots Debian's official 13-backports Raspberry Pi image, with the kernel of
+  trixie-backports (7.3), whose Pi 5 tree has PCIe and the RP1 chip behind it: USB,
+  Ethernet, HDMI and wifi. Its tree has no thermal or fan nodes yet, so the fan does
+  not run under Linux's control; give the board a passive cooler or a case with one.
+  The D0 tree's name differs from the one Raspberry Pi's firmware looks for
+  (bcm2712d0-rpi-5-b.dtb), which the first run checks. The Pi 500, 500+ and the
+  Compute Module 5 have no tree in Debian's kernels yet. The image is console-only;
+  the procedure is the Pi 4's (devices/raspberry-pi-4/README.md).

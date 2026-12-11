@@ -158,11 +158,12 @@ jobs:
         run: |
           # Each device's detect map, written out as a fake /sys/class/dmi/id, and its
           # detect_compatible, as a fake device tree's compatible strings (NUL-ended,
-          # after a board's own), detect that device alone; a QEMU machine of its own
-          # (Standard PC, or the arm64 virt machine's tree) detects none.
+          # after a board's own), detect that device alone, on its own architecture and
+          # not on the other; a QEMU machine of its own (Standard PC, or the arm64 virt
+          # machine's tree) detects none.
           export PATINA_PATH="$PWD"
           detect() {
-            PATINA_DMI="$dmi" PATINA_DEVICETREE="$tree" \
+            PATINA_DMI="$dmi" PATINA_DEVICETREE="$tree" PATINA_MACHINE="${machine:-x86_64}" \
               bash -c 'source bin/lib.sh; detected_devices'
           }
           for f in devices/[a-z]*/device.yaml; do
@@ -175,18 +176,31 @@ jobs:
               while IFS=$'\t' read -r key value; do echo "$value" > "$dmi/$key"; done
             [[ -z "$compatible" ]] ||
               printf 'vendor,board\0%s\0' "$compatible" > "$tree/compatible"
+            machine="$(yq eval '.arch' "$f")"
             got="$(detect)"
             [[ "$got" == "$(basename "$(dirname "$f")")" ]] || { echo "$f detects: $got"; exit 1; }
+            machine="$([[ "$machine" == x86_64 ]] && echo aarch64 || echo x86_64)"
+            got="$(detect)"
+            [[ -z "$got" ]] || { echo "$f on $machine detects: $got"; exit 1; }
           done
+          machine=""
           dmi="$(mktemp -d)"
           tree="$(mktemp -d)"
           echo 'Standard PC (Q35 + ICH9, 2009)' > "$dmi/product_name"
           echo QEMU > "$dmi/sys_vendor"
           got="$(detect)"
           [[ -z "$got" ]] || { echo "a plain QEMU machine detects: $got"; exit 1; }
+          machine=aarch64
           printf 'linux,dummy-virt\0' > "$tree/compatible"
           got="$(detect)"
-          [[ -z "$got" ]] || { echo "QEMU's arm64 virt machine detects: $got"; exit 1; }
+          [[ -z "$got" ]] || { echo "QEMU's arm64 virt machine's tree detects: $got"; exit 1; }
+      - name: The files two devices share are the same
+        run: |
+          # The Snapdragon laptops' GRUB script and initramfs hook are copies, changed
+          # together (devices/README.md).
+          for f in grub.d/09_patina-devicetree initramfs-tools/hooks/patina-snapdragon-backlight; do
+            cmp "devices/snapdragon-x-elite/system/$f" "devices/snapdragon-8cx-gen3/system/$f"
+          done
       - name: The mark and the wordmark have exactly one copy each
         run: |
           # Scripts print branding/logo.txt and wordmark.txt; nothing else may carry

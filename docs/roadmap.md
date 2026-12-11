@@ -232,18 +232,28 @@ desktop.
 ## Phase 4: ARM hardware
 
 Per-device data under `devices/`, only once a device boots Debian's kernel. Each one has
-a row in `docs/hardware.md`. Apple Silicon Macs run patina in a virtual machine (UTM),
-like any aarch64 VM; natively they wait for Debian's kernel, as the other waiting rows do.
+a row in `docs/hardware.md`. Apple Silicon Macs run patina in a virtual machine (UTM's
+QEMU mode, `devices/qemu-arm-vm/`), like any aarch64 VM; natively they wait for Debian's
+kernel, as the other waiting rows do.
 
 - [x] `devices/raspberry-pi-4/`: data only, status untested, with the manual validation
   procedure (Debian's official Raspberry Pi image, USB SSD, clean reimage per run)
 - [ ] Path A on a Raspberry Pi 4; the goal is correctness, not UX. Needs Phase 1 and
   the hardware
+- [x] the Pi 4 family detected (`brcm,bcm2711`), its kernel's command line from
+  `/etc/default/raspi-extra-cmdline` (no GRUB on a Pi), the procedure on Debian's
+  official image; `devices/raspberry-pi-5/` from Debian's 13-backports Pi image
+  (December 2026, after the ARM test round)
+- [x] `devices/snapdragon-8cx-gen3/`: the ThinkPad X13s, which Debian 13's own kernel
+  and firmware run, with an entry in the arm64 image's boot menu (December 2026)
+- [ ] one run on a ThinkPad X13s. Needs the hardware
+- [x] `devices/qemu-arm-vm/`: QEMU's Arm machine (UTM's QEMU mode), its guest tools
+  (December 2026)
 - [x] `devices/snapdragon-x-elite/`: status untested. Debian 13 runs on these laptops
   from the kernel in `trixie-backports` (the Debian wiki documents the ThinkPad T14s
   Gen 6, installed by hand); the boot loader has to pass the model's device tree.
-  Debian's firmware package covers two Lenovo models; the rest need firmware from their
-  Windows partition
+  The firmware of trixie-backports covers two Lenovo models and the Dell XPS 13 9345;
+  the rest need firmware from their Windows partition
 - [x] the arm64 image boots them (November 2026, a decision of the maintainer's, in
   place of "the image cannot"): its kernel is the one of `trixie-backports`, its boot
   menu has an entry per model with Debian's firmware, which loads the device tree, and
@@ -252,8 +262,9 @@ like any aarch64 VM; natively they wait for Debian's kernel, as the other waitin
 - [ ] one run on a Snapdragon X Elite laptop (`docs/x-elite-run.md`, on a ThinkPad T14s
   Gen 6): the image and its installer, or by hand where the stick does not get there.
   Needs the hardware. The firmware helper for the models Debian's archive does not
-  cover is written after that run, from what it shows missing; so are Secure Boot and
-  the small initramfs on these laptops
+  cover is not written: Debian's `qcom-firmware-extract` (forky and sid) does that, and
+  waits for a backport; Secure Boot and the small initramfs on these laptops follow
+  that run
 - [ ] Snapdragon X2 Elite: waiting for upstream. Device trees land in Linux 7.4, GPU and
   NPU drivers are still upstreaming, Debian 13's kernel is 6.12; Qualcomm announced
   Debian support for late 2026. No device directory until one boots Debian's kernel
@@ -261,6 +272,9 @@ like any aarch64 VM; natively they wait for Debian's kernel, as the other waitin
   Windows only, no Linux commitment from Nvidia. Community bring-ups run on patched 7.x
   kernels with Nvidia's open driver; the platform patches are not upstream, Debian 13's
   kernel is 6.12. No device directory until one boots Debian's kernel
+- Ideas from the ARM test round of December 2026, not decided: Try patina on Windows
+  on Arm (winget's QEMU has an arm64 build with WHPX) and a UTM bundle for Macs; both
+  would start from an arm64 disk image, which `iso/disk/` does not build (amd64 only)
 - Done when: Path A passes on the Pi 4 and on one Snapdragon X Elite laptop with
   Debian's own kernel.
 

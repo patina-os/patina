@@ -121,6 +121,14 @@ if [[ -e "$work/boot/grub/devices-all.cfg" ]]; then
   echo "boot-test: the boot menu has $(grep -c '^menuentry' "$work/boot/grub/devices-all.cfg")" \
     "entries for laptops that boot with a device tree, and the image their trees"
 fi
+# GRUB reads the menu only at boot, where a syntax error leaves a menu without entries:
+# grub-script-check (grub-common) reads every file of it here, where the host has it.
+if command -v grub-script-check > /dev/null; then
+  for f in "$work"/boot/grub/*.cfg; do
+    grub-script-check "$f" || { echo "boot-test: GRUB cannot read ${f#"$work/"}" >&2; exit 65; }
+  done
+  echo "boot-test: GRUB reads every file of the boot menu"
+fi
 
 # QEMU loads the kernel itself, past GRUB, so the command line is auto/config's
 # --bootappend-live plus the serial console; change them together.

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Put the PMIC's LED and PWM driver into the initramfs, which the backlight hangs on.
+set -euo pipefail
+
+# patina: a ThinkPad T14s Gen 6 LCD's and an X13s's backlight is a PWM of the PMIC's
+# light pulse generator (leds-qcom-lpg). MODULES=most leaves it out (it is an LED
+# driver), so the screen may stay dark at the initramfs, the disk passphrase's prompt
+# included; the Debian wiki's X13s page adds it by hand. update-initramfs runs this
+# (initramfs-tools' hooks). Source: devices/<device>/system/ in the patina checkout
+# (the Snapdragon X Elite's and 8cx Gen 3's carry the same file).
+case "${1:-}" in
+  prereqs) exit 0 ;;
+esac
+# hook-functions reads variables mkinitramfs may leave unset.
+set +u
+# shellcheck source=/dev/null
+. /usr/share/initramfs-tools/hook-functions
+manual_add_modules leds-qcom-lpg
