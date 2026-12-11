@@ -7,7 +7,7 @@ finished in, not the order they were prepared in: the image and the device entri
 written as data before the layer's own commands existed, so Phases 3 and 4 carried
 ticked items while Phase 1 was still open.
 
-Status: public preview (`v0.1.0-alpha.18`: Path A, and Path B on amd64, run on an HP
+Status: public preview (`v0.1.0-alpha.19`: Path A, and Path B on amd64, run on an HP
 EliteBook and through Try patina for Windows; the arm64 image is out for its first
 installs). The core commands exist and the smoke test runs `patina install` twice in Debian 13 containers on both
 architectures; the live image builds and boots to the installer in CI; the Plasma

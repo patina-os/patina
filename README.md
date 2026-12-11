@@ -22,8 +22,8 @@
 
 | Get | Version | For |
 |---|---|---|
-| [**patina-amd64.hybrid.iso**](https://github.com/patina-os/patina/releases/latest/download/patina-amd64.hybrid.iso) | `v0.1.0-alpha.18` | PCs and VMs, x86_64 (~970 MB) |
-| [**patina-arm64.hybrid.iso**](https://github.com/patina-os/patina/releases/latest/download/patina-arm64.hybrid.iso) | `v0.1.0-alpha.18` | ARM with UEFI: Snapdragon X Elite laptops, ThinkPad X13s, UTM and QEMU; first installs wanted. A Raspberry Pi takes Debian's Pi image, then Path A |
+| [**patina-amd64.hybrid.iso**](https://github.com/patina-os/patina/releases/latest/download/patina-amd64.hybrid.iso) | `v0.1.0-alpha.19` | PCs and VMs, x86_64 (~970 MB) |
+| [**patina-arm64.hybrid.iso**](https://github.com/patina-os/patina/releases/latest/download/patina-arm64.hybrid.iso) | `v0.1.0-alpha.19` | ARM with UEFI: Snapdragon X Elite laptops, ThinkPad X13s, UTM and QEMU; first installs wanted. A Raspberry Pi takes Debian's Pi image, then Path A |
 | [**TryPatina.exe**](https://github.com/patina-os/win-emulator/releases/latest/download/TryPatina.exe) | `v0.0.10` | Windows: runs patina in a window, no USB stick, no repartitioning |
 | [SHA256SUMS](https://github.com/patina-os/patina/releases/latest/download/SHA256SUMS) | | check the ISO before you boot it |
 
