@@ -29,8 +29,10 @@ repository, under `~/.config/patina/`, so `git pull` never clobbers them.
   other popups), all as
   desktop-agnostic words the renderer translates. Under `ai`, the AI agent: the agent and the answer preselected and taken unattended
   (`agent`: opencode or hermes; `mode`: local, cloud or none), the Ollama models offered, in order, each with the
-  memory it needs and its name in the question (the first that fits is recommended,
-  and taken when unattended) and `small: true` under 14B parameters, which shows
+  memory it needs with opencode's context window and, where Hermes' larger one needs
+  more, `hermes_min_memory_gb`, and its name in the question (the first that fits is
+  recommended, and taken when unattended); `cpu_note`, said where Ollama runs on the
+  processor; and `small: true` under 14B parameters, which shows
   `small_hint` beside it and has the install and `patina ai` say `small_note`; and the
   cloud providers in the order `patina ai login` offers them, each with opencode's
   `provider/model`, how it logs in (`login`: key, none, or endpoint for your own API),

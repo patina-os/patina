@@ -228,7 +228,9 @@ check_sources() {
     keyring="$(R="$recipe" yq eval '.[strenv(R)].keyring' "$PATINA_PATH/manifest/upstream.yaml")"
     host="${url#*://}"
     host="${host%%/*}"
-    if ! curl -fsSI -m 15 "$url/dists/$suite/InRelease" > /dev/null 2>&1; then
+    # apt reads InRelease, or Release where a repository has none (Claude Desktop's).
+    if ! curl -fsSI -m 15 "$url/dists/$suite/InRelease" > /dev/null 2>&1 &&
+      ! curl -fsSI -m 15 "$url/dists/$suite/Release" > /dev/null 2>&1; then
       bad "$recipe: its repository ($host) cannot be reached, so it gets no updates; check your network, then patina update"
       continue
     fi
@@ -283,12 +285,28 @@ check_work() {
 }
 
 check_system() {
-  local dir src dest differs="" d
+  local dir src dest differs="" d f tree
   local -a dirs=("$PATINA_PATH/defaults/system") held=() unwanted=()
   echo "system tuning (defaults/system/)"
   for d in $(detected_devices); do
-    ok "device: $(yq eval '.name' "$PATINA_PATH/devices/$d/device.yaml") (devices/$d/)"
+    f="$PATINA_PATH/devices/$d/device.yaml"
+    ok "device: $(yq eval '.name' "$f") (devices/$d/)"
     [[ ! -d "$PATINA_PATH/devices/$d/system" ]] || dirs+=("$PATINA_PATH/devices/$d/system")
+    # A laptop that boots with a device tree: GRUB loads the one /etc/kernel/devicetree
+    # names (the device's grub.d script), and without it the next boot finds no disk.
+    yq eval -e '[.models[]? | select(.dtb)] | length > 0' "$f" > /dev/null 2>&1 || continue
+    [[ -d /boot/grub ]] || continue
+    tree="$(head -n 1 /etc/kernel/devicetree 2> /dev/null || true)"
+    if [[ -z "$tree" ]]; then
+      bad "device tree: /etc/kernel/devicetree names none, so GRUB loads none and the next boot fails; write your model's (devices/$d/README.md), then sudo update-grub"
+    elif ! tree="$tree" yq eval -e '[.models[]?.dtb] | any_c(. == strenv(tree))' "$f" > /dev/null 2>&1; then
+      bad "device tree: $tree is none of devices/$d/'s models (devices/$d/README.md)"
+    elif ! compgen -G "/usr/lib/linux-image-*/$tree" > /dev/null &&
+      ! compgen -G "/usr/lib/modules/*/dtb/$tree" > /dev/null; then
+      bad "device tree: no installed kernel carries $tree; install the kernel of trixie-backports (devices/$d/README.md)"
+    else
+      ok "device tree: $tree"
+    fi
   done
   # A file only bundles this machine lacks name (`system:`) is not expected here.
   mapfile -t held < <(recorded_bundles)

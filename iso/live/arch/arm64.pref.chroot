@@ -1,7 +1,14 @@
 # Build-time apt pin of the arm64 image (build.sh; live-build removes it from the image
 # after the packages are in): the kernel comes from trixie-backports (arm64.lb-config
-# says why). Nothing else does: apt takes from backports only what is pinned, and an
-# installed system keeps a package from backports up to date from there by itself.
+# says why), and so does the firmware of the Snapdragon laptops it boots, which the
+# kernel's drivers are made for (the Debian wiki's way, and Path A's through the
+# device's own pin, devices/snapdragon-x-elite/system/apt/). Nothing else does: apt
+# takes from backports only what is pinned, and an installed system keeps a package
+# from backports up to date from there by itself.
 Package: linux-image-arm64 linux-image-*-arm64 linux-binary-*-arm64 linux-modules-*-arm64 linux-base-*-arm64 linux-base-arm64 linux-base
+Pin: release n=trixie-backports
+Pin-Priority: 990
+
+Package: firmware-qcom-soc firmware-qcom-dsp firmware-atheros
 Pin: release n=trixie-backports
 Pin-Priority: 990

@@ -21,6 +21,8 @@ system:
   write_private: sudo install -D -m 0440
   # A file of defaults/system/ that only a bundle no longer on the machine names.
   remove: sudo rm -f
+  # A service whose drop-in changed while it runs (Ollama's context window), restarted.
+  restart: sudo systemctl try-restart
   # Run once, in this order, after a defaults/system/ file changed, only on a machine
   # booted with systemd; a command that is not installed is skipped (no GRUB on a Pi).
   apply:

@@ -13,6 +13,121 @@ rate.
 A later round reads this file (`previous` in the workflow's arguments), re-checks the
 findings still open below, and adds a section of its own above the first.
 
+## 10 December 2026: the ARM round
+
+### What was tested
+
+- **Software:** patina at `b8b47b3` (`main` of 9 December, `af91437`, with the
+  round's ARM set and arm64 machines), kortex at `main` (`7cbf829`) and Try patina at
+  `d04bd4b`. Path A and every bundle ran on arm64. The arm64 image, the Snapdragon,
+  Raspberry Pi and virtual-machine devices, and Try patina on Arm were checked against
+  Debian's real packages and upstream sources.
+- **How:** the workflow's ARM set (`set: 'arm'`). Six testers worked on Path A, the
+  bundles, the image, Snapdragon, Raspberry Pi and Arm virtual machines. A skeptic
+  per repository followed, all Claude Opus.
+  - The machines were Debian 13 arm64 containers under qemu-user
+    (`TR_ARCH=arm64`).
+  - The static checks read Debian's archive (Contents, Packages, and debs unpacked
+    with `dpkg-deb`), the device trees of the trixie kernel (6.12.121) and the
+    backports kernel (7.3.4) with `dtc` and `fdtget`, Debian's official Pi images,
+    the Debian wiki, QEMU's and UTM's sources, and winget's manifests.
+- **Test setup that is not a user's:** no machine booted. The maintainer chose
+  containers and static checks for this round, and there is no KVM here. Device trees
+  and DMI were faked with `PATINA_DEVICETREE` and `PATINA_DMI`. Ollama ran on the
+  emulated processor, and opencode's requests were caught by a stand-in server on its
+  port. All the testers shared one scratch folder, so one tester's log overwrote
+  another's; each now keeps its own (`testround.js`).
+- **What could not run:** any boot (GRUB, the device trees, Plymouth, raspi-firmware,
+  a kernel on real hardware), a Plasma session on arm64, a Pi, a Snapdragon laptop, a
+  Mac, Try patina on Windows on Arm, and a real model's speed on a CPU.
+
+### What it found
+
+43 findings after merging: one high, 14 medium and the rest low. The skeptics
+confirmed 39, left 2 uncertain (P17, P41) and refuted 2:
+
+- **P18** NetworkManager and networkd would both manage a Pi's wired port. In fact
+  netplan marks the port unmanaged for NetworkManager.
+- **P40** An arm64 disk image for Try patina. The disk is amd64 only by decision.
+
+What held on arm64:
+
+- Every package of base, desktop and minimal has a trixie candidate.
+- Every flatpak has an aarch64 build, and Euro-Office's repository serves arm64.
+- The Go yq, Path A, `patina update`, the GRUB theme and the boot splash work on
+  arm64, and a second install changes nothing.
+- kortex's 194 tests pass on arm64 once they run in a home of their own.
+
+The main findings:
+
+- **P1 (high)** Ollama on a machine without a GPU, which is every Arm one, gave a
+  request 4096 tokens. It cut opencode's 11k-token instructions to their first 4
+  tokens. Hermes asked for the model's full 262k window.
+- **P2, P31** The image and Path A took Snapdragon firmware from trixie (2025).
+  The Debian wiki and `docs/x-elite-run.md` take it from backports (2026), so
+  Path A and Path B differed.
+- **P10, P11** A 16 GB laptop counted as 15 GB and was offered a smaller model. A
+  2 GB Pi was offered a 3 GB one, and nothing said that a model on the processor is
+  slow.
+- **P4, P22** A device's firmware without `non-free-firmware` stopped the whole
+  install. Doctor said ok on a laptop with no device tree for GRUB, which therefore
+  does not boot.
+- **P5, P6, P15, P37** The Pi 4 was never detected. Its kernel parameters had no
+  effect, since a Pi boots without GRUB. Its README pointed to a retired 2023
+  snapshot, and its install step failed in a fresh shell.
+- **P7, P14, P16** The ThinkPad X13s, QEMU's Arm machine and the Pi 5 can be devices
+  from Debian's own kernels.
+- **P9** Doctor called Claude Desktop's repository unreachable, because the
+  repository serves `Release` but no `InRelease`.
+- **W1** Try patina on Windows on Arm only refused to run.
+
+### What was changed
+
+| Finding | Change | State |
+|---|---|---|
+| P1 | `OLLAMA_CONTEXT_LENGTH=32768` as a drop-in of `defaults/system/`, named by the three bundles with Ollama and restarted when written (`system.restart`); Hermes' model entry asks for `ollama_num_ctx` 65536 | fixed, the drop-in written in a container; no model run at 32k |
+| P2, P31 | firmware-qcom-soc, -dsp and firmware-atheros pinned to trixie-backports: in the image (990) and as a file of each Snapdragon device (500), written before the device's packages | fixed; the pin tested with apt in a container, and by smoke (aarch64) |
+| P3 | Dell XPS 13 9345: `firmware_in_debian: true`, an entry, smbios `^XPS 13 9345` | fixed; the product name is unverified |
+| P4, P22, P23, P24 | A device's packages in a step of their own; doctor checks `/etc/kernel/devicetree`; smoke installs with a fake T14s; the trees looked up under `/usr/lib/modules/<v>/dtb/` too | fixed |
+| P5, P6 | Pi 4 detected by `brcm,bcm2711`, with its firmware packages, settings, welcome line and `/etc/default/raspi-extra-cmdline` (`quiet splash`); `devices/README.md` says where a board without GRUB keeps its parameters | fixed |
+| P7 | `devices/snapdragon-8cx-gen3/`: the X13s entry, `arm64.nopauth`, MODULES=most, the backlight's LED module, firmware, pd-mapper and qrtr-tools | added, untested on hardware |
+| P8 | The X Plus 8-core in `docs/hardware.md` (waiting); X1P64100 in the device's name | fixed |
+| P9 | Doctor counts `InRelease` or `Release` | fixed |
+| P10, P11 | Memory rounded up to the next whole GB; models from 8 GB, `hermes_min_memory_gb` for Hermes' 64k; no local mode when none fits; a line in the model question when Ollama runs on the CPU | fixed |
+| P12 | iso runs on pull requests that change `devices/`, `defaults/boot/`, the GRUB defaults or `themes/`; the boot test runs `grub-script-check` on every menu | fixed |
+| P13, P20, P21, P36, P38 | README, FAQ and hardware rows say what the arm64 image boots; `docs/vm-run.md` "On an Arm computer" (UTM's QEMU mode, the guest tools); rows for the Pi 3, Pi 500 and CM5 and each Arm hypervisor | fixed; a page of its own for the Mac (P21) was not written, the run's section covers it |
+| P14, P19 | `devices/qemu-arm-vm/`: spice-vdagent, qemu-guest-agent and the X11 session | added |
+| P15, P37 | The Pi README uses Debian's official Pi image, `tar -xOf … \| dd`, the password at the first boot and the full path to `patina` | fixed |
+| P16 | `devices/raspberry-pi-5/` on the 13-backports Pi image | added |
+| P25 | `machine.sh up` names the machine in `/etc/hosts` | fixed |
+| P26, P27 | The installer's AI page draws "a model that fits the memory"; Ollama's 2.3 GB in the docs | fixed |
+| P28 | Under Secure Boot a laptop entry says to turn it off and waits, in place of a black screen | fixed; the menus pass `grub-script-check` |
+| P29 | The T14s entries say LCD or OLED; every model a machine matches leads the menu | fixed |
+| P30 | An initramfs hook adds `leds-qcom-lpg` (pwm_bl came already) | fixed; both in an arm64 initramfs |
+| P32, P33, P34, P35 | Ten more X Elite trees named without entries; the Yoga's missing `cdsp_dtbs.elf`; `qcom-firmware-extract` (forky) as the helper to wait for; the chips and the 7.3 kernel in the notes | fixed |
+| P39 | A device is detected only on its own `arch`; lint checks each on both | fixed |
+| P41 | A roadmap idea: Try patina on Windows on Arm, and a UTM bundle before a launcher for the Mac | recorded, not decided |
+| K1 | kortex's tests run in a temporary home (kortex #45) | fixed |
+| W1 | Try patina on Windows on Arm says that patina's arm64 image installs on the laptop itself (win-emulator #20) | the message only; an arm64 machine in Try patina is a roadmap idea |
+
+### Still open
+
+- Nothing in this round booted. The X13s, the Pi 4 and 5 and QEMU's Arm machine need
+  a first run on hardware or in UTM, as the T14s still does.
+- **P17** Plasma's Overview may be black on a Pi under Wayland (KDE bug 519099). The
+  Pi 4 README, which the Pi 5's follows, names `KWIN_COMPOSE=O2ES`, unverified. Also
+  unverified: whether a Pi needs `cma=256M` for 4K, and whether the Pi 5's D0 boards
+  find their tree.
+- The XPS 13 9345's product name, and whether it and the 8cx machines need
+  `clk_ignore_unused pd_ignore_unused`. `kernel_params` apply per device, not per
+  model.
+- The memory Hermes needs per model is an estimate from the models' KV cache, not a
+  measurement.
+- P40 by decision: Try patina's disk stays amd64 only, so an arm64 Try patina would
+  start from the arm64 ISO.
+- `ruff format` would reformat the whole of kortex's test file. It already would
+  before this round, so it was left alone.
+
 ## 8 December 2026: the general round
 
 ### What was tested

@@ -45,11 +45,12 @@ jobs:
         # depends on it), which the theme renderer writes settings with, and Breeze's
         # desktop theme (plasma-desktoptheme), whose popups the renderer grains; a PC
         # that boots with GRUB has grub-common, whose grub-mkfont draws the boot menu's
-        # font.
+        # font. webp's dwebp decodes the screenshots on the installer's slides, which
+        # the image's assets render from.
         run: |
           apt-get update -q
           apt-get install -y -q git ca-certificates curl libkf6config-bin plasma-desktoptheme \
-            grub-common
+            grub-common webp
       - uses: actions/checkout@v5
       - name: Show the base
         run: |
@@ -186,6 +187,8 @@ jobs:
           }
           mkdir dmi
           yq eval '.detect.product_name' devices/try-patina-windows/device.yaml > dmi/product_name
+          # The device is an x86_64 machine's; on aarch64 the container plays one.
+          export PATINA_MACHINE=x86_64
           PATINA_DMI="$PWD/dmi" bin/patina theme set "$theme"
           test -s "$images/1920x1080.png"
           test ! -e "$images/3840x2160.png"
@@ -193,6 +196,7 @@ jobs:
           PATINA_DMI="$PWD/dmi" bin/patina theme set "$theme" | tee again.txt
           grep -q 'theme: nothing to do' again.txt
           rm -r dmi
+          unset PATINA_MACHINE
           bin/patina theme set "$theme"
           test -s "$images/3840x2160.png"
           test ! -e "$images/1920x1080.png"
@@ -515,10 +519,59 @@ jobs:
           while read -r f; do
             yq eval '.' "$f" > /dev/null || { echo "invalid YAML: $f"; exit 1; }
           done
+      - name: A laptop that boots with a device tree installs its firmware and boot files
+        # A ThinkPad T14s Gen 6 made of a fake device tree (its compatible strings, as
+        # its .dts lists them). With main alone in the sources its firmware cannot come:
+        # the install says which area to add and does the rest; with non-free-firmware
+        # and trixie-backports it installs it from backports, as the device's apt pin
+        # says, and writes the device's files, and doctor checks the tree's name and
+        # that a kernel carries it. The device's GRUB script then copies the newest
+        # kernel's tree, from Debian's new place (modules/<version>/dtb).
+        if: matrix.arch == 'aarch64'
+        run: |
+          dt="$PWD/fake-dt"
+          mkdir -p "$dt"
+          printf '%s\0' lenovo,thinkpad-t14s-lcd lenovo,thinkpad-t14s qcom,x1e78100 \
+            qcom,x1e80100 > "$dt/compatible"
+          export PATINA_DEVICETREE="$dt"
+          if bin/patina install --unattended > no-firmware.txt 2>&1; then
+            cat no-firmware.txt; echo "the install passed without its firmware"; exit 1
+          fi
+          grep -q 'device: Snapdragon X Elite laptops' no-firmware.txt
+          grep -q 'not installed: firmware-qcom-soc firmware-atheros; .*non-free-firmware' \
+            no-firmware.txt
+          grep -q 'finished with errors' no-firmware.txt   # the rest ran to the end
+          test -s /etc/apt/preferences.d/patina-snapdragon-x-elite   # before the firmware
+          sed -i 's/^Components: main$/Components: main non-free-firmware/' \
+            /etc/apt/sources.list.d/debian.sources
+          sed 's/^Suites: .*/Suites: trixie-backports/' /etc/apt/sources.list.d/debian.sources |
+            awk -v RS= -v ORS='\n\n' 'NR == 1' > /etc/apt/sources.list.d/backports.sources
+          bin/patina install --unattended | tee firmware.txt
+          dpkg-query -W firmware-qcom-soc firmware-atheros
+          dpkg-query -W -f '${Version}\n' firmware-qcom-soc | grep -q '~bpo13'
+          test -x /etc/grub.d/09_patina-devicetree
+          test -s /etc/default/grub.d/patina-snapdragon-x-elite.cfg
+          test -s /etc/initramfs-tools/conf.d/zz-patina-snapdragon-x-elite.conf
+          if bin/patina doctor > doctor-none.txt; then cat doctor-none.txt; exit 1; fi
+          grep -q '/etc/kernel/devicetree names none' doctor-none.txt
+          tree=qcom/x1e78100-lenovo-thinkpad-t14s.dtb
+          echo "$tree" > /etc/kernel/devicetree
+          if bin/patina doctor > doctor-nokernel.txt; then cat doctor-nokernel.txt; exit 1; fi
+          grep -q "no installed kernel carries $tree" doctor-nokernel.txt
+          for v in 6.12.0-fake 7.3.0-fake; do
+            mkdir -p "/usr/lib/modules/$v/dtb/qcom"
+            echo "$v" > "/usr/lib/modules/$v/dtb/$tree"
+          done
+          bin/patina doctor | tee doctor-tree.txt
+          grep -q "ok    device tree: $tree" doctor-tree.txt
+          [[ "$(/etc/grub.d/09_patina-devicetree)" == 'devicetree $prefix/devicetree.dtb' ]]
+          [[ "$(cat /boot/grub/devicetree.dtb)" == 7.3.0-fake ]]
+          rm -r /usr/lib/modules/6.12.0-fake /usr/lib/modules/7.3.0-fake
       - name: Every package the bundles, the devices and the image name exists in Debian
         # A dry run resolves names and dependencies without installing anything.
         run: |
-          # The container's sources carry main only; the image also uses non-free-firmware.
+          # The container's sources carry main only; the image also uses non-free-firmware
+          # (on aarch64 the device step above added it already).
           sed -i 's/^Components: main$/Components: main non-free-firmware/' \
             /etc/apt/sources.list.d/debian.sources
           apt-get update -q

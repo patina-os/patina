@@ -8,7 +8,8 @@ name: iso
 # on the ARM laptops its boot menu has entries for, and the release's notes say so. Pull
 # requests that touch the image run the build and the boot test but
 # never publish. Each boot test leaves a screenshot of the installer screen in its
-# artifact; the one under docs/screenshots/ is copied from there. Try patina's disk
+# artifact, as PNG and as WebP at quality 85; the WebP under docs/screenshots/ is
+# copied from there. Try patina's disk
 # image (iso/disk/) is built and booted beside them, with the installer's pages for its
 # setup window (patina-setup.json), and attached with the amd64 image.
 
@@ -19,8 +20,10 @@ on:
       - 'iso/**'
       - 'branding/**'
       - 'manifest/bundles/base.yaml'
-      - 'devices/try-patina-windows/**'
-      - 'devices/snapdragon-x-elite/**'
+      - 'devices/**'   # every device.yaml: the boot menu's entries and their trees
+      - 'defaults/boot/**'
+      - 'defaults/system/default/grub.d/**'
+      - 'themes/**'   # the installer's artwork and the boot menu are rendered from them
       - '.github/workflows/iso-build.yml'
   push:
     tags: ['v*']
@@ -54,10 +57,11 @@ jobs:
       - name: Install live-build, librsvg, the fonts, git and the Go yq
         run: |
           apt-get update -q
-          # librsvg and the fonts render the installer's artwork, fontconfig's fc-match
-          # and grub-common's grub-mkfont the boot menus' font (iso/live/assets.sh)
+          # librsvg and the fonts render the installer's artwork, webp's dwebp decodes
+          # the screenshots on its slides, fontconfig's fc-match and grub-common's
+          # grub-mkfont the boot menus' font (iso/live/assets.sh)
           apt-get install -y -q live-build debootstrap git ca-certificates curl \
-            librsvg2-bin fonts-adobe-sourcesans3 fonts-jetbrains-mono fonts-sora \
+            librsvg2-bin webp fonts-adobe-sourcesans3 fonts-jetbrains-mono fonts-sora \
             fontconfig grub-common
           curl -fsSL --retry 4 -o /usr/local/bin/yq \
             "https://github.com/mikefarah/yq/releases/latest/download/yq_linux_${{ matrix.arch }}"
@@ -159,16 +163,23 @@ jobs:
         with:
           name: patina-${{ matrix.arch }}
           path: image
-      - name: Install QEMU, the UEFI firmware and bsdtar
+      - name: Install QEMU, the UEFI firmware, bsdtar, cwebp and grub-script-check
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q ${{ matrix.packages }} libarchive-tools
+          sudo apt-get install -y -q ${{ matrix.packages }} libarchive-tools webp grub-common
           # KVM where the runner has it; boot-test.sh falls back to TCG where it does not.
           if [[ -e /dev/kvm ]]; then sudo chmod a+rw /dev/kvm; fi
       - name: Boot the image
         env:
           PATINA_TEST_ARCH: ${{ matrix.arch }}
         run: iso/test/boot-test.sh image/*.iso "$RUNNER_TEMP/boot-test"
+      - name: Encode the screenshot as WebP for docs/screenshots/
+        # A fifth of the PNG's size at quality 85, the text as sharp to the eye.
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/boot-test/installer-*.png; do
+            [[ -e "$f" ]] && cwebp -quiet -q 85 -m 6 "$f" -o "${f%.png}.webp"
+          done
       - name: Keep the serial log and the screenshot of the installer screen
         if: always()
         uses: actions/upload-artifact@v7
@@ -177,6 +188,7 @@ jobs:
           path: |
             ${{ runner.temp }}/boot-test/boot.log
             ${{ runner.temp }}/boot-test/installer-*.png
+            ${{ runner.temp }}/boot-test/installer-*.webp
           if-no-files-found: ignore
 
   release:

@@ -1,0 +1,31 @@
+# QEMU's arm64 virtual machine (`virt`): UTM's QEMU mode on a Mac, and QEMU itself on
+# Linux or on Windows on Arm. Not hardware, but glue all the same, as Try patina's: copy
+# and paste with the host, and a screen that follows the window, through spice-vdagent.
+name: QEMU arm64 virtual machine (UTM's QEMU mode, QEMU)
+slug: qemu-arm-vm
+arch: aarch64
+status: untested
+base_image: https://cdimage.debian.org/debian-cd/current/arm64/iso-cd/
+# Fields of /sys/class/dmi/id that must all match. QEMU's virt machine reports this
+# product name with any accelerator but KVM (hw/arm/virt.c): Apple's hypervisor, Windows'
+# or none; UTM adds no name of its own. Under KVM it reports "KVM Virtual Machine", as
+# Arm clouds do, so that name is not matched.
+detect:
+  sys_vendor: QEMU
+  product_name: QEMU Virtual Machine
+kernel_params: []
+extra_packages:
+  - spice-vdagent      # copy and paste with the host, the screen's size following the window
+  - qemu-guest-agent   # the host can shut the machine down cleanly and sync its clock
+  - kwin-x11           # the Plasma X11 session, the one spice-vdagent shares a clipboard in
+settings: {}
+welcome: ""
+notes: >
+  UTM's QEMU mode (on Apple Silicon, through Apple's hypervisor) and QEMU without KVM
+  report the product name above; UTM's Apple Virtualization mode reports
+  another and has no SPICE agent channel, so it is not this device (docs/hardware.md).
+  With UTM's display "virtio-gpu-gl-pci" (GPU acceleration) Plasma draws on the host's
+  graphics; with a plain one, on the processor. Copy and paste goes through
+  spice-vdagent, which shares the clipboard only in an X11 session (its Wayland support
+  is not released), so on this machine the login screen offers the Plasma X11 session
+  first (system/sddm.conf.d/), as on Try patina for Windows.

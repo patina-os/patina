@@ -1,0 +1,55 @@
+# Snapdragon 8cx Gen 3 laptops (docs/roadmap.md, Phase 4), the ThinkPad X13s first: the
+# one Arm laptop Debian 13's own kernel (6.12) and firmware already run, by Debian's
+# installer as the Debian wiki has it. Like the X Elite's, its firmware gives Linux no
+# hardware description, so the boot loader hands the kernel its device tree; the files
+# under system/ are the X Elite's, with this platform's kernel parameters.
+name: Snapdragon 8cx Gen 3 laptops (Qualcomm SC8280XP)
+slug: snapdragon-8cx-gen3
+arch: aarch64
+status: untested
+base_image: https://wiki.debian.org/InstallingDebianOn/Thinkpad/X13s
+# Every device tree of the platform lists the SoC.
+detect_compatible: qcom,sc8280xp
+menu: Snapdragon 8cx Gen 3 laptops
+# The Debian wiki's X13s page: the firmware does not yet let Linux use pointer
+# authentication. The image's boot menu puts it on its entries' command lines, and
+# system/default/grub.d/ repeats it for an installed system's GRUB.
+kernel_params:
+  - arm64.nopauth
+# From Debian's non-free-firmware area and main, as the wiki installs them; the firmware
+# from trixie-backports where the sources have it (system/apt/preferences.d/).
+extra_packages:
+  - firmware-qcom-soc         # qcom/sc8280xp/LENOVO/21BX/: GPU, DSPs, battery manager, audio
+  - firmware-atheros          # ath11k/WCN6855/: wifi and bluetooth
+  - protection-domain-mapper  # pd-mapper: the DSPs' services, the battery's and audio's
+  - qrtr-tools                # the Qualcomm IPC router the DSPs speak through
+# Device tree per model, as Debian's arm64 kernel ships it (devices/README.md).
+# `firmware_in_debian` as the X Elite's: checked against the 6.12 and 7.3.4 trees and
+# firmware packages, December 2026.
+models:
+  - name: Lenovo ThinkPad X13s (21BX, 21BY)
+    dtb: qcom/sc8280xp-lenovo-thinkpad-x13s.dtb
+    # qcom/sc8280xp/LENOVO/21BX/: every file in trixie-backports, all but the video
+    # decoder (qcvss8280.mbn) in trixie
+    firmware_in_debian: true
+    menu: ThinkPad X13s
+    smbios: ^21B[XY]
+  - name: Microsoft Windows Dev Kit 2023, a desktop
+    dtb: qcom/sc8280xp-microsoft-blackrock.dtb
+    firmware_in_debian: false
+  - name: Microsoft Surface Pro 9 5G
+    dtb: qcom/sc8280xp-microsoft-arcata.dtb
+    firmware_in_debian: false
+  - name: HUAWEI MateBook E Go
+    dtb: qcom/sc8280xp-huawei-gaokun3.dtb
+    firmware_in_debian: false
+notes: >
+  The ThinkPad X13s runs Debian 13 from its own kernel and firmware: Debian's netinst
+  boots it with arm64.nopauth and the device tree on the EFI partition (the Debian
+  wiki), and patina's arm64 image has an entry for it (Secure Boot off). Display, GPU,
+  keyboard, touchpad, NVMe, wifi and sound work; bluetooth needs its address set by
+  hand (a udev rule and a unit, the wiki), wifi takes a random address at each boot,
+  the camera works once per start, suspend drains the battery within a day, and of the
+  special keys only sound and brightness work. With a kernel from 6.18.3 to 6.x some
+  DSPs did not start at boot (the wiki); Debian 13's 6.12 and the backports kernel, 7.3,
+  are not affected. The other machines need firmware from their Windows partition.

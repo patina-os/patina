@@ -1,17 +1,43 @@
-# Raspberry Pi 4: the first aarch64 target (docs/roadmap.md, Phase 4). Data only: Debian's
-# own Raspberry Pi image carries the firmware, kernel and device tree, so there is no glue.
-name: Raspberry Pi 4 Model B
+# Raspberry Pi 4 family: the first aarch64 target (docs/roadmap.md, Phase 4). Data only:
+# Debian's own Raspberry Pi image carries the firmware, kernel and device tree, so there
+# is no glue.
+name: Raspberry Pi 4 family (Pi 4 Model B, Pi 400, Compute Module 4)
 slug: raspberry-pi-4
 arch: aarch64
 status: untested
-base_image: https://raspi.debian.net/tested-images/
+base_image: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-raspi-arm64.tar.xz
+# Every tree of the family lists the SoC, and no other board's does.
+detect_compatible: brcm,bcm2711
+# No GRUB on a Pi: the firmware reads the kernel's command line from cmdline.txt, which
+# raspi-firmware writes from /etc/default/raspi-extra-cmdline (system/default/), so the
+# parameters stand there, not here.
 kernel_params: []
-extra_packages: []
+extra_packages:         # all three are in Debian's image already; doctor checks them
+  - raspi-firmware      # the boot firmware, and cmdline.txt from raspi-extra-cmdline
+  - firmware-brcm80211  # the on-board wifi (non-free-firmware)
+  - bluez-firmware      # the on-board bluetooth (non-free-firmware)
+models:                 # the trees of Debian's kernel; the firmware picks one itself
+  - name: Raspberry Pi 4 Model B
+    dtb: broadcom/bcm2711-rpi-4-b.dtb
+    firmware_in_debian: true
+  - name: Raspberry Pi 400
+    dtb: broadcom/bcm2711-rpi-400.dtb
+    firmware_in_debian: true
+  - name: Raspberry Pi Compute Module 4 (IO board)
+    dtb: broadcom/bcm2711-rpi-cm4-io.dtb
+    firmware_in_debian: true
+# Two savings nobody sees, on a machine whose processor draws slowly: wallpapers at
+# 1920x1080 instead of 4K, and no file index.
+settings:
+  speed:
+    wallpaper_size: 1920x1080
+    file_indexing: "off"
+welcome: A Raspberry Pi is slower than a PC; give an app a moment to open.
 notes: >
-  Boots Debian's official Raspberry Pi image (Debian 13, the raspi_4 image), which ships
-  Debian's arm64 kernel and the raspi-firmware package; the on-board wifi needs
-  firmware-brcm80211, already in that image. The image is console-only, so the Plasma
-  desktop Path A expects is installed from Debian's archive first (devices/raspberry-pi-4/
-  README.md). With the community UEFI firmware (pftf/RPi4, a third-party binary not from
-  Debian) the Pi 4 also boots the generic arm64 live image; patina does not ship or
-  test that firmware. 4 GiB of RAM is the smallest model worth using with Plasma.
+  Boots Debian's official Raspberry Pi image (Debian 13, from Debian's cloud team),
+  which ships Debian's arm64 kernel, raspi-firmware and the wifi and bluetooth
+  firmware. The image is console-only, so the Plasma desktop Path A expects is
+  installed from Debian's archive first (README). patina's arm64 image does not boot a
+  Pi, whose boot ROM reads its own firmware, not UEFI; with the community UEFI firmware
+  (pftf/RPi4, a third-party binary not from Debian) it would, and patina neither ships
+  nor tests that. 4 GiB of RAM is the smallest model worth using with Plasma.

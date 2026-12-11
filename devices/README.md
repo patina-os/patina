@@ -23,9 +23,15 @@ devices/<slug>/
 `/sys/class/dmi/id` and the value each must equal, all of them. A machine that boots
 with a device tree is detected by `detect_compatible` instead, one of the strings its
 tree calls itself compatible with (`/sys/firmware/devicetree/base/compatible`): the
-SoC's, where one directory serves a platform. A detected device adds its
-`extra_packages` to the install and its `system/` files to the system tuning, and
-`patina doctor` checks both. Its `settings` replace two values of
+SoC's, where one directory serves a platform. Either way only on the device's `arch`
+(`uname -m`): another architecture's machine is never that device. A detected device
+writes its `system/` files with the system tuning, then installs its `extra_packages`,
+apart from the bundles' packages, so firmware from an area the machine's apt sources
+lack (non-free-firmware) is named and stops nothing else; an apt pin among its files
+(`system/apt/preferences.d/`) can take its firmware from trixie-backports, as the
+Snapdragon laptops do. `patina doctor` checks both, and on a machine that boots with a
+device tree, that `/etc/kernel/devicetree` names one of its models' trees and an
+installed kernel carries it. Its `settings` replace two values of
 `defaults/settings.yaml` when the desktop is rendered, and only these two, neither of
 which shows: `speed.wallpaper_size` and `speed.file_indexing` (a machine with one
 screen size and a slow processor renders wallpapers at that size and keeps no file
@@ -39,7 +45,8 @@ loader hands the kernel its device tree, so the image must know it before Linux
 starts. A model with `menu` under `models` gets an entry of that name in the image's
 boot menu ("Install on …"), which loads the model's `dtb` from the live kernel and
 adds the device's `kernel_params`; where the product name the firmware reports
-matches the model's `smbios`, a regular expression, the entry leads the menu, and all
+matches the model's `smbios`, a regular expression, the entry leads the menu (every
+model that matches it, so models that share a product name are named apart), and all
 of a device's entries stand in a submenu named by its own `menu`. The installer then
 writes the device's `system/` files and the tree's name (`/etc/kernel/devicetree`) to
 the disk, before the first boot, which could not happen without them: the one step of
@@ -50,6 +57,13 @@ Rules:
 
 - A device directory is added only once the device boots Debian's kernel, even if only
   with caveats or from backports; wishes go to the roadmap and `docs/hardware.md`.
+- `kernel_params` reach the kernel through GRUB (a `default/grub.d/` file of the
+  device's, and the image's boot menu). A board without GRUB carries them as its boot
+  firmware's own file under `system/`: a Raspberry Pi's
+  `default/raspi-extra-cmdline`, one line, from which raspi-firmware writes
+  `cmdline.txt`.
+- Files two devices share (the Snapdragon laptops' GRUB script and initramfs hook) are
+  copies, changed together; lint checks that they stay the same.
 - Glue scripts follow the `bin/` conventions and run only when `patina` detects that device.
 - Detect a device by what only it reports (a product name, not a vendor that covers a
   whole family), so no other machine is matched.

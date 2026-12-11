@@ -6,6 +6,18 @@ All notable changes to patina are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- kortex 0.12.0, the fixes of the test round of 8 December: an "Always allow" is kept
+  by kortex and never covers a step with a redirect, a substitution or a second
+  command (one let `ls … >> ~/.bashrc` run unasked); reading a key, a token or another
+  program's environment says it shows passwords and keys; a key the provider refuses
+  names it with the login; a question in a conversation you left is notified; a
+  follow-up no longer hides the answer on its way; a Deny is said first; and a request
+  sent while opencode is busy (a minute after an install) is held, not lost.
+
+## [0.1.0-alpha.19] - 2026-12-11
+
 ### Added
 
 - `patina legend <file>` takes a workplace's legend, one file a team shares: it
@@ -27,15 +39,34 @@ All notable changes to patina are documented here. The format follows
   agent can send a file to it, and asks first. Tested between two Debian 13 machines;
   a real phone is still to come.
 
+After the ARM test round of 10 December 2026 (`docs/test-round.md`):
+
+- The ThinkPad X13s and the other Snapdragon 8cx Gen 3 machines are a device
+  (`devices/snapdragon-8cx-gen3/`): the arm64 image's boot menu has a "ThinkPad X13s"
+  entry, and an install adds `arm64.nopauth`, the initramfs modules the Debian wiki
+  names, its firmware and the protection-domain mapper. Untested on hardware.
+- The Raspberry Pi 5 is a device (`devices/raspberry-pi-5/`), from Debian's official
+  13-backports Pi image, whose 7.3 kernel is the first that drives it. The Pi 4, the
+  Pi 400 and the Compute Module 4 are detected now (they never were), and both Pis get
+  their firmware packages, the boot splash (`quiet splash` in
+  `/etc/default/raspi-extra-cmdline`, since a Pi has no GRUB), smaller wallpapers, no
+  file index and a line in the welcome that a Pi is slower than a PC.
+- QEMU's Arm virtual machine (UTM's QEMU mode, QEMU on a Mac or an Arm laptop) is a
+  device: copy and paste through spice-vdagent, which needs the Plasma X11 session it
+  starts in, and the guest agent. `docs/vm-run.md` has the steps on an Arm computer.
+- The Dell XPS 13 9345 has a boot menu entry: trixie-backports carries its firmware
+  but for video decoding. Ten more Snapdragon X trees of the backports kernel are named,
+  without entries, since Debian has none of their firmware.
+
 ### Changed
 
-- kortex 0.12.0, the fixes of the test round of 8 December: an "Always allow" is kept
-  by kortex and never covers a step with a redirect, a substitution or a second
-  command (one let `ls … >> ~/.bashrc` run unasked); reading a key, a token or another
-  program's environment says it shows passwords and keys; a key the provider refuses
-  names it with the login; a question in a conversation you left is notified; a
-  follow-up no longer hides the answer on its way; a Deny is said first; and a request
-  sent while opencode is busy (a minute after an install) is held, not lost.
+- The README's screenshots are WebP at quality 85: 1.8 MB in place of 11.7 MB, so the
+  page loads fast. The `desktop` and `iso` workflows encode them beside the PNGs they
+  take, and the image build decodes the two on the installer's slides with `dwebp`.
+- The README is short: the downloads first (both ISOs and TryPatina.exe, with their
+  versions), then why patina, the agent, install and how to report. The details moved
+  to `docs/ai-agent.md`, `docs/welcome.md`, `docs/look.md`, `docs/apps.md` and
+  `docs/faq.md`.
 - The README and the roadmap call patina a public preview in place of "alpha, for
   testers", lead with what was tested, an HP EliteBook and Try patina for Windows
   among it, and name what is not proven yet. The version numbers keep their `alpha`
@@ -65,6 +96,26 @@ All notable changes to patina are documented here. The format follows
   KeePassXC-Browser, nextcloud-mcp-server and uv.
 - The desktop workflow's screenshots include the agent's panel, docked at the right
   edge.
+- A Snapdragon laptop's firmware comes from trixie-backports, as the Debian wiki says
+  and `docs/x-elite-run.md` did by hand: the image pins it, and an install writes the
+  same pin before it installs the device's packages. The firmware there is newer, and
+  only there has the XPS 13 9345's files.
+- A local AI model is offered from 8 GB of memory (it was from any); with Hermes,
+  whose context is 64k tokens, the Ministral models need more
+  (`hermes_min_memory_gb`), and a machine where none fits is not offered the local
+  mode. The model question says when Ollama will run on the processor, slowly (always
+  on Arm), and `docs/ai-agent.md` gives the figures and Ollama's 2.3 GB.
+- Ollama gives a request 32k tokens of context (`OLLAMA_CONTEXT_LENGTH`, a drop-in of
+  `defaults/system/`), and Hermes asks for 64k: without a GPU Ollama gave 4096, and cut
+  opencode's 11k-token instructions to their first 4 tokens.
+- The README, the FAQ and `docs/hardware.md` say what the arm64 image boots (machines
+  and VMs with UEFI: Snapdragon laptops, UTM, QEMU) and that a Raspberry Pi takes
+  Debian's Pi image; hardware rows for the X Plus 8-core, the Pi 500 and CM5, the Pi 3
+  and Zero 2 W, and the other Arm hypervisors.
+- The Pi 4's README follows Debian's official Pi image of the Cloud team, in place of
+  a retired 2023 snapshot: how to write its tar, and the root password at the first
+  boot.
+- The installer's AI page draws "a model that fits the memory", not Nemotron's name.
 
 ### Fixed
 
@@ -89,6 +140,26 @@ After the test round of 8 December 2026 (`docs/test-round.md`):
   a preset asks for every tool.
 - `patina help` and the welcome's start menu entry describe what the welcome and
   doctor do now; the welcome is found by mail, phone, git and the like.
+
+After the ARM test round of 10 December 2026 (`docs/test-round.md`):
+
+- A device's firmware packages install in a step of their own: where the sources lack
+  `non-free-firmware`, the install says to add it and goes on, in place of stopping at
+  apt's "Unable to locate package".
+- `patina doctor` checks a device-tree laptop's `/etc/kernel/devicetree`, without
+  which GRUB loads no tree and the laptop does not boot, and counts a repository that
+  serves only `Release` as reachable (Claude Desktop's read as down).
+- A 16 GB laptop counts as 16 GB: the memory was rounded, so most showed 15 and were
+  offered smaller models.
+- With Secure Boot on, a laptop's boot menu entry says to turn it off, in place of a
+  black screen: GRUB loads no device tree under Secure Boot.
+- The two ThinkPad T14s Gen 6 entries name their screens (LCD or OLED), and every model
+  a machine matches leads the menu, not the first of them.
+- A Snapdragon laptop's initramfs has the backlight's LED driver, for a passphrase
+  prompt that is not dark.
+- A device is detected only on its own architecture.
+- The image build runs on a pull request that changes a device, the boot splash, the
+  boot menu or a theme, and the boot test checks every generated GRUB menu.
 
 ## [0.1.0-alpha.18] - 2026-12-01
 
@@ -1678,7 +1749,8 @@ README says how, and the test report form on GitHub takes the results.
 - CI: shellcheck and yamllint; smoke run in containers of the base on x86_64 and
   aarch64.
 
-[Unreleased]: https://github.com/patina-os/patina/compare/v0.1.0-alpha.18...main
+[Unreleased]: https://github.com/patina-os/patina/compare/v0.1.0-alpha.19...main
+[0.1.0-alpha.19]: https://github.com/patina-os/patina/releases/tag/v0.1.0-alpha.19
 [0.1.0-alpha.18]: https://github.com/patina-os/patina/releases/tag/v0.1.0-alpha.18
 [0.1.0-alpha.17]: https://github.com/patina-os/patina/releases/tag/v0.1.0-alpha.17
 [0.1.0-alpha.16]: https://github.com/patina-os/patina/releases/tag/v0.1.0-alpha.16

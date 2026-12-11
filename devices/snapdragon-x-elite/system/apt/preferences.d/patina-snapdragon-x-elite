@@ -1,0 +1,11 @@
+# patina: a Snapdragon X Elite laptop runs the kernel of trixie-backports, and its
+# firmware comes from there too, as the Debian wiki has it: Debian 13's own is from
+# April 2025, older than the kernel's drivers, and lacks the Dell XPS 13 9345's
+# files. At the priority of Debian 13's own archive, the newer version wins, here
+# and at each apt upgrade; without trixie-backports in apt's sources this does nothing.
+# Source: devices/snapdragon-x-elite/system/ in the patina checkout; `patina install`
+# writes it on these laptops before it installs their firmware, and the arm64 image's
+# installer before the first boot.
+Package: firmware-qcom-soc firmware-qcom-dsp firmware-atheros
+Pin: release n=trixie-backports
+Pin-Priority: 500

@@ -15,7 +15,8 @@ usage: patina ai [status] | on [opencode|hermes] [local|cloud] | login | off | c
 
   status      the agent this machine has (the default)
   on local    the agent with a model Ollama runs on this computer: a few GB of disk,
-              best with 16 GB of memory; PATINA_AI_MODEL=<tag> picks the model
+              8 GB of memory, best with 16 GB and a graphics card (on the processor
+              an answer takes a minute or more); PATINA_AI_MODEL=<tag> picks the model
   on cloud    the agent with a provider you log in to: on a terminal it asks which, as
               login does; otherwise PATINA_AI_PROVIDER=<id>, or the first of
               ai.cloud.providers in defaults/settings.yaml, and login later
@@ -37,8 +38,8 @@ usage: patina ai [status] | on [opencode|hermes] [local|cloud] | login | off | c
               root); about 2 GB
   on          asks which on a terminal
   off         no agent: Meta+A, its launcher and its rows in the command palette go
-              away. What was installed stays, and the output names it; the README's
-              AI section says how to remove Ollama, which takes the most space
+              away. What was installed stays, and the output names it; docs/ai-agent.md
+              says how to remove Ollama, which takes the most space
   connect     the services the agent can work with (Linear, Nextcloud, ...), and which
               are on
   connect <service>
@@ -509,7 +510,7 @@ off() {
     say "ai: $list stay installed; patina ai on brings the agent back"
   fi
   if command -v ollama > /dev/null; then
-    say "ai: Ollama and its models take the most space; the README's AI section says how to remove them"
+    say "ai: Ollama and its models take the most space; docs/ai-agent.md says how to remove them"
   fi
 }
 

@@ -22,3 +22,4 @@ upstream:
   - ollama
 system:   # files of defaults/system/ written only with a bundle that names them
   - sudoers.d/patina-agents   # one sudo password for the agent's commands, not one each
+  - systemd/system/ollama.service.d/patina-context.conf   # a context the agents fit in
