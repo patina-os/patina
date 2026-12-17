@@ -11,7 +11,8 @@ export const meta = {
 }
 
 // args: {date: 'YYYY-MM-DD', previous?: 'path of the last round's report', focus?: 'extra words for every tester',
-//   set?: 'work' for the work-ready testers in place of the general ones, 'arm' for the ARM ones}
+//   set?: 'work' for the work-ready testers in place of the general ones, 'arm' for the ARM ones,
+//   'speed' for the desktop's latency and user paths}
 const A = args || {}
 const DATE = A.date || 'today'
 const PATINA = '/home/user/patina'
@@ -26,11 +27,15 @@ const SERVICES = `
 
 Servers for work, shared by every machine (the host started them with \`${M} services\`; never restart or remove them): a real Nextcloud 31 at http://127.0.0.1:8081 (admin "admin", password "tr-admin-pass"; make a user of your own first, named after you: \`docker exec -u www-data -e OC_PASS=<pass> tr-nextcloud php occ user:add --password-from-env <your-name>\`, and app passwords with \`occ user:auth-tokens:add <user>\`; files go in with WebDAV or \`occ files:scan\`), and a mail server (GreenMail) that takes any address and password: SMTP 127.0.0.1:3025, IMAP 127.0.0.1:3143 (SMTPS 3465, IMAPS 3993). Plain HTTP on the loopback is the test setup, not a finding: a real user types an https:// address, so type the http:// address in full where patina asks. The Nextcloud client's login opens a browser (Login Flow v2): finish it as a user would, with Firefox in a Plasma session on Xvfb and xdotool, or, if that cannot be driven, by granting the flow through the web API with curl, and say which you did.`
 
+const SPEED = `
+
+This round is about speed and user paths. What the numbers mean: a machine is a container with Plasma on Xvfb, no GPU (llvmpipe), sharing the host's CPU with five other testers, so absolute times are not those of a real PC. Compare instead: the same action before and after a change of a setting, patina's way against stock Plasma's or Debian's, a second run against the first, one part of a path against the others. Measure every number at least three times and give the median and the spread, with the command that measured it (\`date +%s.%N\` around an action, \`xdotool\` to press keys and \`xwininfo\`/\`xdotool search --sync\` or a polling loop to see a window appear, \`ps\`/\`pidstat\` for CPU, \`/proc/<pid>/status\` for memory, \`dbus-send\`/\`busctl --user\` timed for D-Bus calls, \`PS4='+ $EPOCHREALTIME '\` with \`bash -x\` to profile a patina script, \`strace -c -f\` to count forks). Install what you need for measuring in your own machine only (\`docker exec tr-<your-name> apt-get install -y …\`), and say so. A Plasma session to measure in: start the screenshot run's session by hand (read ~/.local/share/patina/desktops/plasma/screenshot.sh for how it starts Xvfb, dbus and plasmashell) and keep it running while you measure. Alongside the timings, audit the configuration patina writes for known latency costs (animations and their speed, blur and grain, Baloo, kded modules, autostart entries, what runs at every login, polling timers, plasmashell applets, KRunner runners) and say for each what it costs here and what it buys. A slow thing is a finding only when it is clearly slower than it needs to be, or than stock Plasma, or when a user waits on it often; say how often a user meets it. A user path is a finding when it takes more steps, keys or decisions than it needs, dead-ends, or differs from what README, docs/ and the welcome tell: count the steps and keys, and propose the shorter path.`
+
 const COMMON = `You are a tester in a test round of patina (${PATINA}, a polish layer for KDE Plasma on Debian 13) and kortex (${KORTEX}, its AI assistant in the command palette and a docked panel). Date: ${DATE}.
 
 Your job is to find UX problems, design issues and bugs as a critical user who is not a Linux expert would meet them, and to prove each with evidence. Do not change any file in the repositories: report only.
 
-The machines: \`${M}\` (read its usage) runs Debian 13 containers from the image patina-tr:latest, which has Plasma, patina installed by Path A (bundle desktop, the AI agent opencode on "Your own" API, Qwen 3.8 27B at api.franconia.ai, whose key the session's proxy adds) and kortex from ${KORTEX}. Start your own machine with \`${M} up <your-name>\`, run commands as the user with \`${M} sh <your-name> '<command>'\`, and remove it with \`${M} down <your-name>\` when you are done. As root inside: \`docker exec tr-<your-name> <cmd>\`. Never use another tester's machine, and keep the files you write on the host (logs, downloads) in a folder named after you, which no other tester writes to.${A.set === 'work' ? SERVICES : ''}
+The machines: \`${M}\` (read its usage) runs Debian 13 containers from the image patina-tr:latest, which has Plasma, patina installed by Path A (bundle desktop, the AI agent opencode on "Your own" API, Qwen 3.8 27B at api.franconia.ai, whose key the session's proxy adds) and kortex from ${KORTEX}. Start your own machine with \`${M} up <your-name>\`, run commands as the user with \`${M} sh <your-name> '<command>'\`, and remove it with \`${M} down <your-name>\` when you are done. As root inside: \`docker exec tr-<your-name> <cmd>\`. Never use another tester's machine, and keep the files you write on the host (logs, downloads) in a folder named after you, which no other tester writes to.${A.set === 'work' ? SERVICES : ''}${A.set === 'speed' ? SPEED : ''}
 
 kortex by hand: in the machine, \`~/kortex-src/tests/agent/kx.py\` drives kortex over D-Bus as KRunner does (its README at ${KORTEX}/tests/agent/README.md): \`kx.py up\`, \`kx.py ask "…"\` (exit 3 when a row asks, 5 when the agent asks a question), \`kx.py answer allow-once|deny\`, \`kx.py say\`, \`kx.py notes\`, \`kx.py down\`. A Plasma session with pictures: \`PATINA_SHOT_ASK='<request>' ~/.local/share/patina/desktops/plasma/screenshot.sh ~/shots\` (Xvfb, a few minutes); copy pictures out with \`docker cp tr-<your-name>:/home/patina/shots <dir>\` and look at them with the Read tool. The model is slow at times: give a request a few minutes before calling it hung, and say how long it took.
 
@@ -258,6 +263,64 @@ Propose the device data you would write (one directory for the Pi 4 family, one 
   },
 ]
 
+// Speed and user paths: how long a user waits, at login, in the shell, on patina's
+// commands and on kortex, and how many steps the everyday tasks and the first day take.
+const SPEED_TESTERS = [
+  {
+    name: 'login',
+    area: 'from login to a usable desktop',
+    prompt: `Your area: what happens between login and a desktop a user can work on, and what it costs.
+- Start the Plasma session in your machine several times and time it: from the session's start to plasmashell's panel being drawn, to KRunner answering, to the welcome's window (patina welcome opens at every login until "Don't open at login"), to kitty and btop beside it. Find what runs at login: ~/.config/autostart, /etc/xdg/autostart, systemd --user units, plasma-workspace env and shutdown scripts, kded modules, what patina itself runs at login (read bin/patina-welcome, desktops/plasma/apply.sh, the autostart files patina writes) and how long each takes (\`bash -x\` with timestamps for patina's own scripts).
+- Does anything heavy run at every login that could run once (a render, a yq loop, a git call, a network call, a theme apply, a migration check)? Does the welcome hold the session up, or start before the panel is ready? KeePassXC in the tray, kortex's runner, opencode's server: started at login or on first use, and what each costs in memory and CPU idle.
+- Audit against stock Plasma on Debian 13: what patina adds to login and what it turns off (Welcome Center, Baloo?, akonadi?, Discover's notifier?). Read defaults/settings.yaml, defaults/apps.yaml, defaults/system/ (zram, sysctls, journald, systemd limits, boot) and devices/try-patina-windows (its settings speed.*) for what is tuned and whether the tuning does what its comments say.`,
+  },
+  {
+    name: 'shell',
+    area: 'latency in the desktop shell: start menu, command palette, windows, effects',
+    prompt: `Your area: how fast the desktop answers a user's hands, in a Plasma session of your machine.
+- The start menu (Meta, the start button): time from the key to the popup drawn, and to search results while typing; with patina's frosted glass, grain and blur on, and with them off (the knobs in defaults/settings.yaml, applied with desktops/plasma/apply.sh), against stock Kickoff. The Application Dashboard and the grouped layout's KWin script (desktops/plasma/templates/start-menu.js): what does the script do on every popup, and does it delay the menu or make it jump?
+- The command palette (Alt+Space / KRunner): time to open and to first results per keystroke; every search ends with kortex's row ("Ask kortex: …"): does kortex's runner add latency to every keystroke of every search (time its D-Bus Match with \`busctl --user call\` or \`dbus-send\`, and KRunner with and without kortex's runner enabled)? Are other runners on that a user never uses and that cost time (files, Baloo, bookmarks, web shortcuts)?
+- Windows: time to open kitty (the \`terminal\` shortcut), Dolphin, the welcome, Firefox ESR, the settings; new windows centred at one size: does a KWin rule or script make them appear late or move after drawing? kitty's transparency and the grain: cost per frame on llvmpipe.
+- Animations: KWin's animation speed patina sets (or leaves), the effects on (blur, wobbly, magic lamp, sliding popups), and what each adds to the time to a usable window; propose a faster default only with numbers.`,
+  },
+  {
+    name: 'commands',
+    area: "the latency of patina's own commands",
+    prompt: `Your area: how long patina's commands make a user wait, and why. In your machine, time each at least three times and profile the slow ones (\`PS4='+ $EPOCHREALTIME ' bash -x\`, \`strace -c -f -e trace=execve\` to count forks, how many times \`yq\` and \`git\` run):
+- \`patina help\`, \`patina doctor\`, \`patina theme\` (switch to datum and back, \`patina theme mode light\` and dark: how long until the desktop shows it, and what is rendered again that did not change: wallpapers, icons, the boot splash, the GRUB theme, the login screen), \`patina install --unattended\` a second time (should be a quick no-op: is it?), \`patina update\` with nothing new, \`patina ai\` and \`patina ai on|off\`, \`patina credits\`, \`patina welcome\` to its first menu, \`patina legend\` on the template.
+- lib.sh's shared functions (\`pick\`, the theme loader, the template filler): one yq per value where one call could read them all? A loop that forks per line? Work done at source time that most commands do not need?
+- What a user waits on without a word: a step longer than two seconds with no line saying what it does. And what is slow only on a first run (downloads) against every run.
+Rank the hot spots by the time they cost a user per week (how often × how long), with the fix and the time it would save, measured where you can by trying the fix on a copy in your machine (never in the repository).`,
+  },
+  {
+    name: 'kortex-speed',
+    area: 'kortex latency: palette, answers, panel, idle cost',
+    prompt: `Your area: how long kortex makes a user wait, with the real model, through kx.py and D-Bus in your machine.
+- Time to first feedback: from \`kx.py ask\` to the first row that says it is working, to the first words of the answer, to the answer done, for a trivial question ("what time is it?"), a look at the machine ("why is my disk full?") and a change that asks ("make an alias ll"); cold (kortex and opencode just started) and warm. Split the time: kortex's own work, opencode's server start, the model. Is opencode's server started on first use or kept running, and what does each cost?
+- The palette while it works: how often does kortex refresh its row, what does each refresh cost (CPU of kortex and krunner), and does the palette stutter or lag on keys while an answer streams? Typing a normal search with kortex running idle: Match latency per keystroke (\`busctl --user call\` the runner's Match timed), and whether kortex does any work for a search that is not a question.
+- The notifications with the palette closed (\`--closed\`) and the panel (Meta+Shift+A, \`kx.py\` or the D-Bus call it binds): time to open, to show the conversation, and whether opening it again is faster.
+- Idle cost: CPU wakeups and memory of kortex, opencode and anything they keep (\`pidstat\` over a minute, \`/proc/<pid>/status\`), timers or polling loops in ${KORTEX}/kortex.py. Read kortex.py for blocking calls on the D-Bus thread (a subprocess, a file read, an HTTP call inside Match or Run).
+Report findings in kortex.py as repo kortex, in patina's data and scripts as repo patina.`,
+  },
+  {
+    name: 'everyday',
+    area: 'user paths: everyday tasks on the desktop',
+    prompt: `Your area: the paths a user takes every day, counted in steps, keys and decisions, in a Plasma session of your machine and in the code. For each task: the shortest path patina offers, the one a newcomer finds (from the start menu, the bar, the command palette, kortex, the welcome), and what README, docs/look.md, docs/apps.md and the welcome tell; count steps and keys and note every dead end, every place where a newcomer has to know a name, and every place where kortex would be shorter or longer:
+- open a file just downloaded; find and open an app not pinned; switch windows and desktops; take a screenshot and find it; change the wallpaper, the theme and light/dark (Plasma's own settings against \`patina theme\`: do they agree, and does one undo the other on the next update?); connect Wi-Fi and Bluetooth; change the volume and the display's scaling; install an app (patina's bundles, Discover or flatpak, apt) and remove it; update the system (patina update vs Discover's notifier vs apt: which does the user see, and do they conflict?); lock, log out, shut down; find help (\`patina help\`, the welcome, kortex).
+- The keybindings: every shortcut in defaults/ and desktops/plasma/actions.yaml against Plasma's defaults: which a user can discover (a cheat sheet? the welcome's first keys?), which collide, which do nothing in a session.
+Propose the shorter path where one exists, and say whether it is data (a default, a pin, a shortcut) or code.`,
+  },
+  {
+    name: 'first-day',
+    area: 'user paths: from the first login through the welcome to work',
+    prompt: `Your area: the first day as a path, in steps, keys, waits and decisions. In your machine, walk the welcome (bin/patina-welcome) as a newcomer would, step by step, with a Plasma session or by driving its lists (gum) in a terminal: the setup menu (the AI agent and its menu, the workplace's setup file, Nextcloud, KeePassXC, mail, git and SSH, the phone), the bundles, "Theme, update and check", the first keys, "Don't open at login".
+- For each step: how many questions, keys and screens; how long the user waits and whether a line says what happens; whether Ctrl+C and "← Back" lead where expected; whether a step can be skipped and found again later (where?); what a step asks that patina could already know (the language, the name from the account, the mail domain from a legend).
+- The order: does the welcome put first what a newcomer needs first? Is there a path a user can finish in five minutes to be productive, and how long does the full path take? What does a user who closes the welcome after one step find on the next login?
+- The command palette as the newcomer's way in: ask kortex the questions a newcomer asks on day one ("how do I install Spotify?", "where are my files?", "how do I connect my phone?", "set up my mail") and count the steps against doing it through the welcome; does kortex know the welcome and send the user there where that is shorter?
+Report where the path is longer than it needs to be, dead-ends or misleads, with the shorter path.`,
+  },
+]
+
 const BASE = A.set === 'arm' ? ARM_COMMON : COMMON
 
 const SINGLE = {
@@ -323,7 +386,7 @@ if (!machine || !machine.ok) {
   return { error: 'machine', note: machine && machine.note }
 }
 
-const TEAM = A.set === 'work' ? WORK_TESTERS : A.set === 'arm' ? ARM_TESTERS : TESTERS
+const TEAM = A.set === 'work' ? WORK_TESTERS : A.set === 'arm' ? ARM_TESTERS : A.set === 'speed' ? SPEED_TESTERS : TESTERS
 
 phase('Test')
 const reports = (await parallel(TEAM.map(t => () =>
@@ -349,7 +412,7 @@ const verdicts = (await parallel(['patina', 'kortex', 'win-emulator'].map(repo =
   const mine = list.filter(f => f.repo === repo)
   if (!mine.length) return Promise.resolve({ verdicts: [] })
   return agent(
-    `${BASE}\n\nYou are the skeptic for ${repo}, not a tester: try to REFUTE each finding below. For each, read the code at its files and reproduce it in a machine of your own (name: verify-${repo}${A.set === 'arm' ? ', with TR_ARCH=arm64' : ''}) where it can be run. refuted = the code or a run shows it does not happen, or it is a decision CLAUDE.md records; confirmed = you saw it yourself; uncertain = neither. Correct the severity where it is wrong. Keep the reason to two or three sentences with your evidence.\n\n${JSON.stringify(mine, null, 1)}`,
+    `${BASE}\n\nYou are the skeptic for ${repo}, not a tester: try to REFUTE each finding below. For each, read the code at its files and reproduce it in a machine of your own (name: verify-${repo}${A.set === 'arm' ? ', with TR_ARCH=arm64' : ''}) where it can be run. refuted = the code or a run shows it does not happen, or it is a decision CLAUDE.md records; confirmed = you saw it yourself; uncertain = neither. Correct the severity where it is wrong.${A.set === 'speed' ? ' A latency finding is confirmed when you measure a comparable difference yourself (three runs, median); a user path when you count the same steps.' : ''} Keep the reason to two or three sentences with your evidence.\n\n${JSON.stringify(mine, null, 1)}`,
     { label: `verify:${repo}`, phase: 'Verify', schema: VERDICTS },
   )
 }))).filter(Boolean).flatMap(v => v.verdicts)
