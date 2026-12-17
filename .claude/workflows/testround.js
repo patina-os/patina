@@ -12,9 +12,11 @@ export const meta = {
 
 // args: {date: 'YYYY-MM-DD', previous?: 'path of the last round's report', focus?: 'extra words for every tester',
 //   set?: 'work' for the work-ready testers in place of the general ones, 'arm' for the ARM ones,
-//   'speed' for the desktop's latency and user paths}
+//   'speed' for the desktop's latency and user paths, model?: see MODEL}
 const A = args || {}
 const DATE = A.date || 'today'
+// model?: 'sonnet' or another for the testers, the merge and the skeptics (the machine's check keeps the default)
+const MODEL = A.model ? { model: A.model } : {}
 const PATINA = '/home/user/patina'
 const KORTEX = '/home/user/kortex'
 const M = `${PATINA}/.claude/testround/machine.sh`
@@ -391,7 +393,7 @@ const TEAM = A.set === 'work' ? WORK_TESTERS : A.set === 'arm' ? ARM_TESTERS : A
 phase('Test')
 const reports = (await parallel(TEAM.map(t => () =>
   agent(`${BASE}\n\nYour name (for your machine): ${t.name}.\n\n${t.prompt}`,
-    { label: `test:${t.name}`, phase: 'Test', schema: FINDINGS })
+    { label: `test:${t.name}`, phase: 'Test', schema: FINDINGS, ...MODEL })
     .then(r => r && { ...r, tester: t.name }),
 ))).filter(Boolean)
 const raw = reports.flatMap(r => r.findings.map(f => ({ ...f, tester: r.tester })))
@@ -403,7 +405,7 @@ if (!raw.length) return { reports, findings: [] }
 phase('Merge')
 const merged = await agent(
   `Merge these findings of a test round into one list: findings that describe the same problem (the same cause, even if seen from two areas) become one, keeping the strongest evidence of each and the testers in "from"; keep the highest severity. Do not drop or soften anything that is not a duplicate. Number them P1… (repo patina), K1… (repo kortex) and W1… (repo win-emulator), most severe first.\n\n${JSON.stringify(raw, null, 1)}`,
-  { label: 'merge', phase: 'Merge', schema: MERGED, effort: 'low' },
+  { label: 'merge', phase: 'Merge', schema: MERGED, effort: 'low', ...MODEL },
 )
 const list = merged ? merged.findings : raw.map((f, i) => ({ ...f, id: `F${i + 1}`, from: [f.tester] }))
 
@@ -413,7 +415,7 @@ const verdicts = (await parallel(['patina', 'kortex', 'win-emulator'].map(repo =
   if (!mine.length) return Promise.resolve({ verdicts: [] })
   return agent(
     `${BASE}\n\nYou are the skeptic for ${repo}, not a tester: try to REFUTE each finding below. For each, read the code at its files and reproduce it in a machine of your own (name: verify-${repo}${A.set === 'arm' ? ', with TR_ARCH=arm64' : ''}) where it can be run. refuted = the code or a run shows it does not happen, or it is a decision CLAUDE.md records; confirmed = you saw it yourself; uncertain = neither. Correct the severity where it is wrong.${A.set === 'speed' ? ' A latency finding is confirmed when you measure a comparable difference yourself (three runs, median); a user path when you count the same steps.' : ''} Keep the reason to two or three sentences with your evidence.\n\n${JSON.stringify(mine, null, 1)}`,
-    { label: `verify:${repo}`, phase: 'Verify', schema: VERDICTS },
+    { label: `verify:${repo}`, phase: 'Verify', schema: VERDICTS, ...MODEL },
   )
 }))).filter(Boolean).flatMap(v => v.verdicts)
 
