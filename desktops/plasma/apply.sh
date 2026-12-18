@@ -371,6 +371,19 @@ done
 put "$tmp/welcome-window.desktop" "$data/applications/patina-welcome.desktop"
 put "$tmp/welcome-login.desktop" "$config/autostart/patina-welcome.desktop"
 kset kded5rc autoload false Module-kded_plasma-welcome
+# KDE Connect comes with Debian's Plasma (a Recommends of its sharing modules), and its
+# daemon listened on the network at every login although no phone was ever linked (the
+# test round of 17 December 2026). It starts at login only once the welcome's phone step
+# was picked (state), which removes this entry; a request over D-Bus still starts it.
+kdeconnect_off="$config/autostart/org.kde.kdeconnect.daemon.desktop"
+if [[ ! -e "$PATINA_STATE/phone-step" && -f /etc/xdg/autostart/org.kde.kdeconnect.daemon.desktop ]]; then
+  printf '[Desktop Entry]\nType=Application\nName=KDE Connect\nHidden=true\n' > "$tmp/kdeconnect-off.desktop"
+  put "$tmp/kdeconnect-off.desktop" "$kdeconnect_off"
+elif [[ -e "$PATINA_STATE/phone-step" && -f "$kdeconnect_off" ]] && grep -qx 'Hidden=true' "$kdeconnect_off"; then
+  say "removing $kdeconnect_off (the phone step was picked)"
+  rm -f "$kdeconnect_off"
+  changed
+fi
 
 # sudo's password dialog for the agents, which run commands without a terminal: the
 # session's SUDO_ASKPASS names askpass.sh (kdialog), read at the next login, and the

@@ -260,8 +260,9 @@ packs. Audience: developers and privacy-minded users in the EU.
   password manager, KeePassXC today; your mail, Thunderbird; git and an SSH key; a
   provider list appears in a step once it has a second provider; November 2026, mail
   and git after the test round of 30 November; your phone, KDE Connect, which pairs
-  it over the local network with no account and no server, installed from Debian only
-  when the step is picked and so in no bundle, `manifest/steps.yaml`, the phone app's
+  it over the local network with no account and no server, in no bundle (Debian's
+  Plasma brings it by a Recommends; its daemon starts at login only once the step was
+  picked, December 2026, and the step installs it where it is missing), `manifest/steps.yaml`, the phone app's
   page as a QR code, the pairing asked from the welcome with the key both screens
   show, and the agent told how to send a file to it; December 2026, a decision of the
   maintainer's, for those who come from Windows' Phone Link or Apple's Continuity),

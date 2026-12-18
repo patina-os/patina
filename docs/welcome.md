@@ -39,9 +39,11 @@ question back, here as in `patina ai` and `patina install`.
 
 KDE Connect over your Wi-Fi. No account, no cloud.
 
-1. The step installs KDE Connect from Debian.
+1. KDE Connect comes with Debian's Plasma, but patina keeps it from starting at login
+   until you pick this step. Where it is missing, the step installs it from Debian.
 2. It shows the phone app's page as a QR code.
-3. It lists the devices it finds; you pick yours.
+3. It looks for your phone for a minute while you open the app, then lists what it
+   finds; you pick yours.
 4. Both screens show the same key; you confirm.
 
 Then your phone's notifications show on the desktop, what you copy is on the phone's
