@@ -8,6 +8,11 @@ All notable changes to patina are documented here. The format follows
 
 ### Changed
 
+- kortex 0.13.0, the fixes of the speed round of 17 December: a palette left open on a
+  finished answer stops asking the agent ten times a second, a first question after
+  the agent's server stopped waits a second less, requests that start with create,
+  list, add and the like put "Ask kortex" first, and a refused key offers patina's
+  welcome beside the login.
 - From the speed round of 17 December: a `patina theme set` with nothing to do takes
   about 3 s in place of 7, because the icon theme is built only when what it is made
   of changes, and a switch of light and dark mode about 4 s in place of 9 to 13, because
