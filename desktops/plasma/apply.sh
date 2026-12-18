@@ -225,12 +225,18 @@ wallpaper_dir=""
 login_dir=""
 login_rel="$(yq eval '.wallpapers[0] // ""' "$theme_yaml")"
 wallpaper_pkgs=" "
+wallpaper_cache="${XDG_CACHE_HOME:-$HOME/.cache}/patina/wallpapers"
 while IFS= read -r rel; do
   src="$theme_dir/$rel"
   name="$(basename "${rel%.*}")"
   pkg="$data/wallpapers/patina-$theme-$name"
   png="$pkg/contents/images/$wallpaper_size.png"
   wallpaper_pkgs="$wallpaper_pkgs$pkg "
+  if [[ ! -d "$pkg" && -d "$wallpaper_cache/${pkg##*/}" ]]; then
+    mkdir -p "$(dirname "$pkg")"
+    mv "$wallpaper_cache/${pkg##*/}" "$pkg"
+    changed
+  fi
   for other in "$pkg"/contents/images/*.png; do
     if [[ -e "$other" && "$other" != "$png" ]]; then
       rm -f "$other" "$PATINA_STATE/wallpaper"
@@ -275,8 +281,12 @@ done < <(yq eval "(.${tpl[VARIANT]}.wallpapers // [])[], .wallpapers[]" "$theme_
 for pkg in "$data"/wallpapers/patina-*; do
   [[ -d "$pkg" ]] || continue
   if [[ "$wallpaper_pkgs" != *" $pkg "* ]]; then
-    say "removing $pkg (not in this theme or mode)"
-    rm -rf "$pkg"
+    # Kept in the cache rather than removed, so a switch back to this mode or theme
+    # does not render it again (2 to 3 s per wallpaper at 4K; test round of 17 December).
+    say "putting $pkg aside (not in this theme or mode)"
+    mkdir -p "$wallpaper_cache"
+    rm -rf "${wallpaper_cache:?}/${pkg##*/}"
+    mv "$pkg" "$wallpaper_cache/"
     changed
   fi
 done
@@ -409,7 +419,44 @@ put "$tmp/keys.desktop" "$data/applications/patina-keys.desktop"
 icons_base="${tpl[ICONS]}"
 icons_dir="$data/icons/patina-$theme"
 variant="$(yq eval ".[\"$icons_base\"].variant // \"\"" "$here/icons.yaml")"
-if [[ -n "$variant" && -f "/usr/share/icons/$icons_base/index.theme" ]]; then
+# Building the icon theme takes seconds, so it is built only when what it is made of
+# changed: this script, the data, the mode, the icon theme's package and the apps' desktop
+# entries (the test round of 17 December 2026 found every theme set, mode switch, install
+# and update spent 3 to 4 s rebuilding an unchanged one).
+icons_stamp="$PATINA_STATE/icons-$theme.stamp"
+icons_sum="$({
+  cat "$here/apply.sh" "$here/icons.yaml" "$theme_yaml" "$settings"
+  printf '%s\n' "$icons_base" "${tpl[VARIANT]}" "${tpl[ACCENT]}"
+  stat -c '%n %Y' "/usr/share/icons/$icons_base/index.theme" 2> /dev/null
+  for d in "${app_dirs[@]}"; do
+    if [[ -d "$d" ]]; then stat -c '%n %Y' "$d"/*.desktop 2> /dev/null || true; fi
+  done
+} | sha256sum)"
+icons_sum="${icons_sum%% *}"
+# The other mode's icon theme waits in the cache, so a switch of mode back and forth
+# builds neither again.
+icons_cache="${XDG_CACHE_HOME:-$HOME/.cache}/patina/icons"
+icons_built="$(cat "$icons_stamp" 2> /dev/null || true)"
+if [[ -n "$variant" && "$icons_built" != "$icons_sum" && -f "$icons_cache/patina-$theme.$icons_sum/index.theme" ]]; then
+  say "taking $icons_dir from the cache"
+  if [[ -n "$icons_built" && -d "$icons_dir" ]]; then
+    mv "$icons_cache/patina-$theme.$icons_sum" "$tmp/icons-cached"
+    rm -rf "${icons_cache:?}/patina-$theme".*
+    mv "$icons_dir" "$icons_cache/patina-$theme.$icons_built"
+    mv "$tmp/icons-cached" "$icons_dir"
+  else
+    rm -rf "$icons_dir"
+    mkdir -p "$(dirname "$icons_dir")"
+    mv "$icons_cache/patina-$theme.$icons_sum" "$icons_dir"
+  fi
+  printf '%s\n' "$icons_sum" > "$icons_stamp"
+  icons_built="$icons_sum"
+  changed
+fi
+if [[ -n "$variant" && -f "$icons_dir/index.theme" && "$icons_built" == "$icons_sum" ]]; then
+  tpl[ICONS]="patina-$theme"
+elif [[ -n "$variant" && -f "/usr/share/icons/$icons_base/index.theme" ]]; then
+  say "building the icon theme (a few seconds)"
   # The variant's colours swapped for shades of the accent: the accent, 80 % and 35 %.
   sed_args=()
   hex="${tpl[ACCENT]}"
@@ -460,7 +507,8 @@ if [[ -n "$variant" && -f "/usr/share/icons/$icons_base/index.theme" ]]; then
   # is asked: the bar's show-desktop button (user-desktop-symbolic) came out as the green
   # desktop folder. So the symbolic glyphs of those folders come along, unchanged.
   for f in "$out"/*/places/*.svg; do
-    g="/usr/share/icons/$icons_base/32x32/symbolic/places/$(basename "$f" .svg)-symbolic.svg"
+    g="${f##*/}"
+    g="/usr/share/icons/$icons_base/32x32/symbolic/places/${g%.svg}-symbolic.svg"
     [[ -e "$g" && ! -e "$out/32x32/symbolic/places/${g##*/}" ]] || continue
     mkdir -p "$out/32x32/symbolic/places"
     cp -L "$g" "$out/32x32/symbolic/places/"
@@ -534,11 +582,18 @@ if [[ -n "$variant" && -f "/usr/share/icons/$icons_base/index.theme" ]]; then
     -e "s/^Inherits=/Inherits=$icons_base,/" "/usr/share/icons/$icons_base/index.theme" > "$out/index.theme"
   if ! diff -rq "$out" "$icons_dir" > /dev/null 2>&1; then
     say "writing $icons_dir ($icons_base, folders in the accent)"
+    if [[ -n "$icons_built" && -f "$icons_dir/index.theme" ]]; then
+      rm -rf "${icons_cache:?}/patina-$theme".*
+      mkdir -p "$icons_cache"
+      mv "$icons_dir" "$icons_cache/patina-$theme.$icons_built"
+    fi
     rm -rf "$icons_dir"
     mkdir -p "$(dirname "$icons_dir")"
     mv "$out" "$icons_dir"
     changed
   fi
+  mkdir -p "$PATINA_STATE"
+  printf '%s\n' "$icons_sum" > "$icons_stamp"
   tpl[ICONS]="patina-$theme"
 elif [[ -n "$variant" ]]; then
   warn "icon theme $icons_base is not installed (papirus-icon-theme in the desktop bundle); using breeze-dark"
