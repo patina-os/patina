@@ -13,6 +13,99 @@ rate.
 A later round reads this file (`previous` in the workflow's arguments), re-checks the
 findings still open below, and adds a section of its own above the first.
 
+## 17 December 2026: the speed round
+
+### What was tested
+
+- **Software:** patina at `958217a` (`main` of 16 December, `c7687c1`, with the round's
+  speed set), kortex at `main` (`bbbbea5`).
+- **How:** the workflow's speed set (`set: 'speed'`). Six testers worked on login, the
+  desktop shell, patina's commands, kortex's latency, everyday tasks and the first day.
+  A skeptic per repository followed. The testers, the merge and the skeptics ran on
+  Claude Sonnet (`model: 'sonnet'`, to save tokens); the check of the test image ran
+  on Claude Opus.
+  - The machines were Debian 13 containers with Plasma 6.3 on Xvfb and llvmpipe, which
+    shared four cores. The testers started Plasma sessions by hand and timed with
+    `$EPOCHREALTIME`, xdotool, ffmpeg frame grabs, `strace -c` and `pidstat`, three
+    runs or more per number. Login and the start menu were also compared with a stock
+    Plasma user in the same machine.
+- **Test setup that is not a user's:** no GPU, no systemd as PID 1, no udev and no
+  zram, so the system tuning of `defaults/system/` was read, not measured. Absolute
+  times are not a PC's. The skeptics had no Plasma session, so findings that need one
+  stayed uncertain.
+- **What could not run:** a real model. api.franconia.ai refused the session's key
+  (HTTP 401), so kortex's latency was measured with a stand-in model, and its numbers
+  leave the model out.
+
+### What it found
+
+29 findings after merging: six medium and the rest low. The skeptics confirmed 14,
+left 14 uncertain and refuted one (P20: the key sheet's Enter beside KDE's Return in
+the data is a decision `bin/patina-keys` records).
+
+What held:
+
+- Login: the panel was drawn 3.6 s after the session started, against 3.3 s for a
+  stock user, within the noise. Nothing heavy of patina's runs at login; kortex and
+  opencode start on first use.
+- The start menu drew in about 50 ms and was complete by 130 ms, the same as stock
+  Breeze. The grouped layout's KWin script added no delay and no jump.
+- kortex's runner answers a search in 4 to 7 ms, the cost of a bare D-Bus call.
+- Windows opened at their final size and place. kitty's transparency cost nothing
+  measurable. The animation speed made no difference worth a change.
+- Blur and contrast cost about 0.19 s of CPU per opening of the start menu on llvmpipe
+  (P17). The look is kept by decision.
+
+The main findings:
+
+- **P1, P9, P14** A `patina theme set` with nothing to do took 7 s, and so did that
+  part of every install and update. The icon theme was built anew and compared each
+  run (1337 `basename` forks among 2200), with no line said for 4 to 6 s.
+- **P5** A switch of mode took 9 to 13 s, because the other mode's wallpapers were
+  removed and rendered again at 4K on the way back.
+- **P2** Debian's Plasma brings KDE Connect, and its daemon listened on the network
+  at every login, though patina said it came only with the phone step.
+- **P7** A newcomer had no way to add or remove one app: the welcome offered bundles
+  of gigabytes, and Discover had no Flathub.
+- **P10** Discover's notifier, kaccess and other autostarts take 400 to 500 MB, and
+  nothing said how Discover's updates relate to `patina update`.
+- **P8, P11, P22** The onboarding put the workplace file first when the welcome had
+  just asked for the provider's login. "← Close the welcome" left a terminal in the
+  window. The phone step had a screen that only waited for Enter.
+- **K1, K2, K3, K5** kortex's start probe added a second to a first question; a palette
+  open on a finished answer asked the agent ten times a second; "create a folder" and
+  "list large files" sorted under Plasma's results; with a refused key the palette
+  offered only the login.
+
+### What was changed
+
+| Finding | Change | State |
+|---|---|---|
+| P1, P9, P14 | A stamp of what the icon theme is made of skips the build; a line says when it is built; parameter expansion in place of `basename` | fixed; a no-op theme set 7 s to 2.8 s in a test machine |
+| P5 | The other mode's wallpapers and icon theme wait in `~/.cache/patina` | fixed; a switch of mode 9 to 13 s to 3.5 to 4 s |
+| P2 | KDE Connect's autostart entry hidden until the phone step is picked, which removes it | fixed; tested in a container |
+| P22 | The phone step looks for the phone by itself for a minute after the QR code | fixed, not run with a phone |
+| P7, P10 | `plasma-discover-backend-flatpak` in the desktop bundle; the apps step opens Discover for one app; docs/apps.md says how one app comes and goes and that Discover's updates are safe | fixed |
+| P8 | The provider's login is the first line of the onboarding while it is missing | fixed |
+| P11 | In its window the close line says "· a terminal stays here" | fixed; the hand-over to the shell is a decision |
+| K1, K2, K3, K5 | A quarter-second probe; one look at a finished answer, then none until something changes; more words that start a request; a row that opens the welcome beside the login | fixed in kortex, not yet released |
+
+### Still open
+
+- The 14 uncertain findings, most of which need a Plasma session or real hardware:
+  P3 (a first Alt+Space drew an empty palette at 70 % of the screen), P4 (kitty at
+  640x400), P6 (obexd started about 60 times a second in the containers' sessions),
+  P12, P13 and P15 (yq and dpkg forks in the welcome, `theme_vars`, doctor and
+  install), P16 (Nextcloud's key fetched without a time limit), P17 (blur's cost),
+  P18 (Firefox's 10 s first start), P19 (Plasma's chords in the key sheet), P21
+  (lock and shut down under "More"), P23 (no "next" mark in the welcome), P24 (the
+  "(now)" mark breaks a column) and K4 (the panel once undocked).
+- The autostarts of P10 run as before; only the docs changed. Hiding Discover's
+  notifier or kaccess waits for a measurement on real hardware.
+- kortex's numbers leave the model out, and a cold first question was not timed with
+  a real provider.
+- The new kortex needs a release and a pin in `manifest/upstream.yaml`.
+
 ## 10 December 2026: the ARM round
 
 ### What was tested
