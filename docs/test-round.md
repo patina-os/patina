@@ -88,7 +88,7 @@ The main findings:
 | P7, P10 | `plasma-discover-backend-flatpak` in the desktop bundle; the apps step opens Discover for one app; docs/apps.md says how one app comes and goes and that Discover's updates are safe | fixed |
 | P8 | The provider's login is the first line of the onboarding while it is missing | fixed |
 | P11 | In its window the close line says "· a terminal stays here" | fixed; the hand-over to the shell is a decision |
-| K1, K2, K3, K5 | A quarter-second probe; one look at a finished answer, then none until something changes; more words that start a request; a row that opens the welcome beside the login | fixed in kortex, not yet released |
+| K1, K2, K3, K5 | A quarter-second probe; one look at a finished answer, then none until something changes; more words that start a request; a row that opens the welcome beside the login | fixed in kortex 0.13.0 |
 
 ### Still open
 
@@ -104,7 +104,6 @@ The main findings:
   notifier or kaccess waits for a measurement on real hardware.
 - kortex's numbers leave the model out, and a cold first question was not timed with
   a real provider.
-- The new kortex needs a release and a pin in `manifest/upstream.yaml`.
 
 ## 10 December 2026: the ARM round
 
