@@ -163,7 +163,9 @@ setup_step() {
     if [[ "$ai" == none ]]; then
       lines+=("$(printf '%-10s %s' ai "Set up the AI agent")")
     elif [[ "$ai" == cloud ]] && ! ai_logged_in "$agent" "$(cat "$PATINA_STATE/ai-provider" 2> /dev/null || true)"; then
-      lines+=("$(printf '%-10s %s' ai "Set up the AI agent · log in to its provider")")
+      # The welcome's first menu says to log in first, so the login is the first line,
+      # where the cursor starts (test round of 17 December 2026).
+      lines=("$(printf '%-10s %s' ai "Set up the AI agent · log in to its provider")" "${lines[@]}")
     else
       # The agent alone: its mode, cloud, held the next line's id, and Enter after
       # typing "cloud" went to the agent (pick).
@@ -326,10 +328,17 @@ apps_step() {
       [[ -z "${on[$b]:-}" ]] || choice="[x]"
       lines+=("$(printf '%-9s %s %s' "$b" "$choice" "${about[$b]}")")
     done
+    # One app at a time is Discover's (docs/apps.md); a bundle was the only way here.
+    command -v plasma-discover > /dev/null &&
+      lines+=("$(printf '%-9s %s' one "One app at a time · opens Discover, which also removes apps")")
     choice="$(pick "More apps (Enter turns one on or off) · most AI dev tools are proprietary" \
       "${lines[@]}")" || return 0
     b="${choice%% *}"
     [[ "$b" == next ]] && break
+    if [[ "$b" == one ]]; then
+      setsid -f plasma-discover > /dev/null 2>&1
+      return 0
+    fi
     if [[ -n "${on[$b]:-}" ]]; then unset 'on[$b]'; else on[$b]=1; fi
   done
   choice=""
@@ -604,7 +613,7 @@ device_call() {
 # (KDE Connect gives up after half a minute). What the phone may do then is KDE
 # Connect's own to set; its daemon starts at each login by itself.
 phone_step() {
-  local page="https://kdeconnect.kde.org/download.html" choice id name kind key state host i
+  local page="https://kdeconnect.kde.org/download.html" choice id name kind key state host i tries
   local -a packages ids lines
   mapfile -t packages < <(yq eval '.phone.packages[]' "$PATINA_PATH/manifest/steps.yaml")
   if ! command -v kdeconnect-cli > /dev/null; then
@@ -621,6 +630,10 @@ phone_step() {
       return 0
     fi
   fi
+  # From now on KDE Connect's daemon starts at login (the renderer kept it off before).
+  mkdir -p "$PATINA_STATE"
+  touch "$PATINA_STATE/phone-step"
+  rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/org.kde.kdeconnect.daemon.desktop"
   if [[ -n "$(paired_devices)" ]]; then
     say "connected: $(paired_devices | paste -sd, - | sed 's/,/, /g')"
     choice="$(pick "Your phone" \
@@ -641,13 +654,22 @@ phone_step() {
   echo
   say "on an iPhone the app does less: it works only while it is open, and the phone's notifications do not show here"
   host="$(awk -F= '$1 == "name" { print substr($0, 6) }' "${kdeconnect_trusted%/*}/config" 2> /dev/null || true)"
+  # The first search starts by itself and keeps looking for a minute while the phone's
+  # app is opened (an Enter before it was one screen too many, test round of 17
+  # December 2026); a later one is asked for.
+  tries=20
+  say "looking for your phone: open KDE Connect on it, on the same Wi-Fi as this machine (Ctrl+C to stop)"
   while true; do
-    pick "Open KDE Connect on the phone, on the same Wi-Fi as this machine" \
-      "Look for my phone · the app is open" > /dev/null || return 0
+    if [[ "$tries" -eq 0 ]]; then
+      pick "Open KDE Connect on the phone, on the same Wi-Fi as this machine" \
+        "Look for my phone again · the app is open" > /dev/null || return 0
+      tries=1
+    fi
+    tries=$((tries - 1))
     # The first call starts KDE Connect's daemon (D-Bus does); it needs a moment to hear
     # the devices that answer.
     kdeconnect-cli --refresh > /dev/null 2>&1 || true
-    sleep 3
+    sleep 3 || return 0
     ids=()
     lines=()
     while read -r id name; do
@@ -660,10 +682,12 @@ phone_step() {
       lines+=("${name:-unnamed} · ${kind:-device}")
     done < <(kdeconnect-cli --list-devices --id-name-only 2> /dev/null)
     if [[ ${#ids[@]} -eq 0 ]]; then
+      [[ "$tries" -eq 0 ]] || continue
       warn "no device answers: is the app open, and the phone on this Wi-Fi?"
       warn "a guest Wi-Fi keeps devices apart; a firewall here must let KDE Connect through"
       continue
     fi
+    tries=0
     choice="$(pick "Which one is yours?" "${lines[@]}")" || continue
     for i in "${!lines[@]}"; do
       [[ "${lines[i]}" != "$choice" ]] || break
@@ -848,7 +872,9 @@ welcome() {
     echo
     mapfile -t lines < <(steps)
     # Ctrl+C, or the last line, closes the welcome: the first question has nothing before it.
-    choice="$(pick --back "← Close the welcome" "What next?" "${lines[@]}")" || break
+    # In its window a shell takes the welcome's half when it ends, which the line says:
+    # "Close" alone read as closing the window (test round of 17 December 2026).
+    choice="$(pick --back "← Close the welcome${pane:+ · a terminal stays here}" "What next?" "${lines[@]}")" || break
     echo
     case "${choice%% *}" in
       setup) setup_step ;;
@@ -877,6 +903,8 @@ welcome() {
 
 case "${1:-}" in
   "" | --pane)
+    pane=""
+    [[ "${1:-}" != --pane ]] || pane=1
     welcome
     # In its window the welcome hands its half to the shell kitty would have started.
     if [[ "${1:-}" == --pane ]]; then

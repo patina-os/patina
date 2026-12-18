@@ -8,6 +8,17 @@ All notable changes to patina are documented here. The format follows
 
 ### Changed
 
+- From the speed round of 17 December: a `patina theme set` with nothing to do takes
+  about 3 s in place of 7, because the icon theme is built only when what it is made
+  of changes, and a switch of light and dark mode about 4 s in place of 9 to 13, because
+  the other mode's wallpapers and icons wait in `~/.cache/patina`.
+- KDE Connect, which Debian's Plasma brings, no longer starts at login until the
+  welcome's phone step is picked; the step then looks for the phone by itself.
+- Discover finds Flathub's apps (its Flatpak backend is in the desktop bundle), the
+  welcome's "More apps" opens it for one app at a time, and docs/apps.md says how to
+  add or remove one app and that Discover's updates are safe beside `patina update`.
+- The onboarding lists the AI provider's login first while it is missing, and the
+  welcome's close line says that a terminal stays in its window.
 - kortex 0.12.0, the fixes of the test round of 8 December: an "Always allow" is kept
   by kortex and never covers a step with a redirect, a substitution or a second
   command (one let `ls … >> ~/.bashrc` run unasked); reading a key, a token or another

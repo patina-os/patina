@@ -44,3 +44,21 @@ Gaming is not a focus.
 | upstream release (AppImage, pinned in `manifest/upstream.yaml`) | the ArtCraft Launcher, until Debian or Flathub carries it; it installs and updates its apps itself, outside apt |
 
 Every package comes from someone who maintains it. patina builds none.
+
+## One app more, or one app less
+
+A bundle is many apps at once. For one app:
+
+- **Discover** (the start menu's "Discover") finds apps in Debian's archive and on
+  Flathub, installs them and removes them. With the Standard bundle it shows Flathub's
+  apps too.
+- **Ask kortex**, for example "install GIMP". It asks before it installs anything.
+- **In the terminal:** `flatpak install flathub <app>` or `sudo apt install <package>`,
+  and `flatpak uninstall` or `sudo apt remove` to remove one.
+
+patina never removes an app. An app of a bundle that you remove comes back with the
+next `patina update`, which installs the bundles of the machine again.
+
+Discover also says when updates are there and installs them. That is safe: it updates
+the same Debian and Flathub packages `patina update` does. `patina update` also updates
+patina itself and runs its migrations, so run it from time to time as well.
