@@ -17,6 +17,7 @@ packages:
   - okular       # PDF and documents
   - gwenview     # images
   - haruna       # video
+  - plasma-discover-backend-flatpak  # Discover finds Flathub's apps, one at a time (docs/apps.md)
   - kitty        # the terminal; Ghostty takes its place when Debian carries it (Phase 6)
   - fish
   - starship

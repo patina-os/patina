@@ -163,7 +163,9 @@ setup_step() {
     if [[ "$ai" == none ]]; then
       lines+=("$(printf '%-10s %s' ai "Set up the AI agent")")
     elif [[ "$ai" == cloud ]] && ! ai_logged_in "$agent" "$(cat "$PATINA_STATE/ai-provider" 2> /dev/null || true)"; then
-      lines+=("$(printf '%-10s %s' ai "Set up the AI agent · log in to its provider")")
+      # The welcome's first menu says to log in first, so the login is the first line,
+      # where the cursor starts (test round of 17 December 2026).
+      lines=("$(printf '%-10s %s' ai "Set up the AI agent · log in to its provider")" "${lines[@]}")
     else
       # The agent alone: its mode, cloud, held the next line's id, and Enter after
       # typing "cloud" went to the agent (pick).
@@ -326,10 +328,17 @@ apps_step() {
       [[ -z "${on[$b]:-}" ]] || choice="[x]"
       lines+=("$(printf '%-9s %s %s' "$b" "$choice" "${about[$b]}")")
     done
+    # One app at a time is Discover's (docs/apps.md); a bundle was the only way here.
+    command -v plasma-discover > /dev/null &&
+      lines+=("$(printf '%-9s %s' one "One app at a time · opens Discover, which also removes apps")")
     choice="$(pick "More apps (Enter turns one on or off) · most AI dev tools are proprietary" \
       "${lines[@]}")" || return 0
     b="${choice%% *}"
     [[ "$b" == next ]] && break
+    if [[ "$b" == one ]]; then
+      setsid -f plasma-discover > /dev/null 2>&1
+      return 0
+    fi
     if [[ -n "${on[$b]:-}" ]]; then unset 'on[$b]'; else on[$b]=1; fi
   done
   choice=""
@@ -863,7 +872,9 @@ welcome() {
     echo
     mapfile -t lines < <(steps)
     # Ctrl+C, or the last line, closes the welcome: the first question has nothing before it.
-    choice="$(pick --back "← Close the welcome" "What next?" "${lines[@]}")" || break
+    # In its window a shell takes the welcome's half when it ends, which the line says:
+    # "Close" alone read as closing the window (test round of 17 December 2026).
+    choice="$(pick --back "← Close the welcome${pane:+ · a terminal stays here}" "What next?" "${lines[@]}")" || break
     echo
     case "${choice%% *}" in
       setup) setup_step ;;
@@ -892,6 +903,8 @@ welcome() {
 
 case "${1:-}" in
   "" | --pane)
+    pane=""
+    [[ "${1:-}" != --pane ]] || pane=1
     welcome
     # In its window the welcome hands its half to the shell kitty would have started.
     if [[ "${1:-}" == --pane ]]; then

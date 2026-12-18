@@ -290,7 +290,7 @@ packs. Audience: developers and privacy-minded users in the EU.
   welcome's half when it ends; btop is in the minimal bundle for it (November 2026).
   Every list of the welcome, of `patina ai` and of `patina install` goes one question
   back with Ctrl+C or its last line, "← Back" (on the welcome's menu, "← Close the
-  welcome"; on the install's first question, leaving without a change), and typing
+  welcome", in its window with "· a terminal stays here"; on the install's first question, leaving without a change), and typing
   narrows it: `pick` in `lib.sh`, gum's filter list, since Debian 13's gum (0.14.4)
   ignores Esc in its plain lists and yes/no questions, and Esc did not leave the filter
   list either on real hardware; Ctrl+C is a key in gum's raw mode, and a line under
