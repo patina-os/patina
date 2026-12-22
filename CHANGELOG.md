@@ -8,6 +8,9 @@ All notable changes to patina are documented here. The format follows
 
 ### Changed
 
+- kortex 0.13.1: a sum, a conversion, a file's name or a command typed in the command
+  palette no longer puts "Ask kortex" first because it has five words, and a service
+  connected while opencode is busy reaches the agent once opencode answers.
 - kortex 0.13.0, the fixes of the speed round of 17 December: a palette left open on a
   finished answer stops asking the agent ten times a second, a first question after
   the agent's server stopped waits a second less, requests that start with create,
