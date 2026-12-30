@@ -374,15 +374,28 @@ kset kded5rc autoload false Module-kded_plasma-welcome
 # KDE Connect comes with Debian's Plasma (a Recommends of its sharing modules), and its
 # daemon listened on the network at every login although no phone was ever linked (the
 # test round of 17 December 2026). It starts at login only once the welcome's phone step
-# was picked (state), which removes this entry; a request over D-Bus still starts it.
+# was picked (state), which removes both files here: an autostart entry that is hidden,
+# and a D-Bus service of the user's, which stands before Debian's, that starts nothing.
+# The first alone did not hold: the panel's own KDE Connect applet asks for the daemon
+# over D-Bus as Plasma starts (recorded on 30 December 2026).
 kdeconnect_off="$config/autostart/org.kde.kdeconnect.daemon.desktop"
+kdeconnect_bus_off="$data/dbus-1/services/org.kde.kdeconnect.service"
 if [[ ! -e "$PATINA_STATE/phone-step" && -f /etc/xdg/autostart/org.kde.kdeconnect.daemon.desktop ]]; then
   printf '[Desktop Entry]\nType=Application\nName=KDE Connect\nHidden=true\n' > "$tmp/kdeconnect-off.desktop"
   put "$tmp/kdeconnect-off.desktop" "$kdeconnect_off"
-elif [[ -e "$PATINA_STATE/phone-step" && -f "$kdeconnect_off" ]] && grep -qx 'Hidden=true' "$kdeconnect_off"; then
-  say "removing $kdeconnect_off (the phone step was picked)"
-  rm -f "$kdeconnect_off"
-  changed
+  printf '[D-BUS Service]\nName=org.kde.kdeconnect\nExec=/bin/false\n' > "$tmp/kdeconnect-off.service"
+  put "$tmp/kdeconnect-off.service" "$kdeconnect_bus_off"
+elif [[ -e "$PATINA_STATE/phone-step" ]]; then
+  if [[ -f "$kdeconnect_off" ]] && grep -qx 'Hidden=true' "$kdeconnect_off"; then
+    say "removing $kdeconnect_off (the phone step was picked)"
+    rm -f "$kdeconnect_off"
+    changed
+  fi
+  if [[ -f "$kdeconnect_bus_off" ]] && grep -qx 'Exec=/bin/false' "$kdeconnect_bus_off"; then
+    say "removing $kdeconnect_bus_off (the phone step was picked)"
+    rm -f "$kdeconnect_bus_off"
+    changed
+  fi
 fi
 
 # sudo's password dialog for the agents, which run commands without a terminal: the

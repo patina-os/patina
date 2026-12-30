@@ -111,6 +111,7 @@ image's first boot runs Path A.
 |---|---|
 | `patina update` | `git pull`, migrations, then a re-install of your bundles |
 | `patina doctor` | checks the install, Nextcloud, KeePassXC and git |
+| `patina privacy` | shows what leaves your machine, who runs that server, and how to turn it off |
 | `patina theme set <name>` | switches the theme; `patina theme mode light` the mode |
 | `patina ai` | the AI agent: on, off, login, services |
 | `patina welcome` | the guided setup, again |
@@ -140,6 +141,7 @@ Wanted most: the arm64 image on a Snapdragon X Elite laptop
 | [The welcome](docs/welcome.md) | the guided first day, your phone, a workplace's legend |
 | [The look](docs/look.md) | aurora, light mode, datum, keybindings, the desktop's shape |
 | [The apps](docs/apps.md) | the bundles and where every app comes from |
+| [Privacy](docs/privacy.md) | what leaves your machine and how to turn it off |
 | [FAQ](docs/faq.md) | why Debian, why Plasma, Omarchy, CachyOS, ARM, other bases |
 | [Roadmap](docs/roadmap.md) · [Hardware](docs/hardware.md) · [Test rounds](docs/test-round.md) | what's next, what's tested, what was found |
 

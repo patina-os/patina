@@ -102,6 +102,28 @@ jobs:
             done
           done
           exit "$bad"
+      - name: The connection list is complete and names only what patina has
+        run: |
+          # What `patina privacy` shows (defaults/connections.yaml): every key filled in,
+          # every flatpak, upstream recipe and service of patina's in some `with`, and no
+          # `with` that names one patina no longer has.
+          list=defaults/connections.yaml
+          bad="$(yq eval '.connections[] | select((.name and .operator and .country and .why
+            and .off and (.hosts | length > 0) and (.when | test("^(idle|open|ask)$"))) | not) |
+            .name // "an entry without a name"' "$list")"
+          [[ -z "$bad" ]] || { echo "incomplete entries:"; echo "$bad"; exit 1; }
+          listed="$(yq eval '.connections[].with[]?' "$list" | grep -v '^package:' | sort -u)"
+          have="$({
+            for f in manifest/bundles/[a-z]*.yaml; do
+              yq eval '.flatpaks[]? | "flatpak:" + .' "$f"
+              yq eval '.upstream[]? | "upstream:" + .' "$f"
+            done
+            yq eval 'keys | .[] | "service:" + .' defaults/services.yaml
+          } | sort -u)"
+          diff <(echo "$listed") <(echo "$have") || {
+            echo "< only in $list, > missing from it"
+            exit 1
+          }
       - name: The installer's app pages offer every optional bundle, once
         run: |
           # The apps and more-apps pages (packagechooser-apps.conf, -more.conf) hand their
