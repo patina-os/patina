@@ -633,7 +633,11 @@ phone_step() {
   # From now on KDE Connect's daemon starts at login (the renderer kept it off before).
   mkdir -p "$PATINA_STATE"
   touch "$PATINA_STATE/phone-step"
-  rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/org.kde.kdeconnect.daemon.desktop"
+  rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/org.kde.kdeconnect.daemon.desktop" \
+    "${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services/org.kde.kdeconnect.service"
+  # The session's bus reads its services again, so the daemon can start right away.
+  busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus \
+    ReloadConfig > /dev/null 2>&1 || true
   if [[ -n "$(paired_devices)" ]]; then
     say "connected: $(paired_devices | paste -sd, - | sed 's/,/, /g')"
     choice="$(pick "Your phone" \
