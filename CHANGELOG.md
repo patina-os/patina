@@ -6,8 +6,18 @@ All notable changes to patina are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `patina privacy` shows what leaves your machine: your setup (the AI agent, its
+  services, your Nextcloud, disk encryption), the servers your software talks to, with
+  who runs them, why and how to turn it off, and the connections open now. The list is
+  data (`defaults/connections.yaml`), from a recording and the software's own files;
+  docs/privacy.md says how it was made and what it can't tell.
+
 ### Changed
 
+- KDE Connect stays off until the welcome's phone step is picked: hiding it at login was
+  not enough, because Plasma's panel started it all the same.
 - kortex 0.13.1: a sum, a conversion, a file's name or a command typed in the command
   palette no longer puts "Ask kortex" first because it has five words, and a service
   connected while opencode is busy reaches the agent once opencode answers.

@@ -1,0 +1,372 @@
+# The servers the software patina installs talks to, as `patina privacy` shows them: what
+# leaves the machine, to whom, why, and how to turn it off. patina does not claim that
+# nothing leaves it; it says what does, also where the answer is a US company.
+#
+# hosts     the servers' names; what a user's own server or account adds is said in `why`
+# operator  who runs the server, as its own pages say, and country, the operator's, not
+#           where the data centre stands: many of these are served by a content network
+#           near the user. Where its pages name no country, the entry says so
+# when      idle: by itself, with no app open · open: while the app is open · ask: only
+#           when the user does what `why` says
+# off       how to turn it off
+# with      what brings it to a machine, one is enough: package:, flatpak:, upstream: (a
+#           key of manifest/upstream.yaml) or service: (one of services.yaml). An entry
+#           without it holds on every machine.
+#
+# An entry comes from a recording or from the software's own files, never from memory. The
+# recording of 30 December 2026: each app alone in a Debian 13 container with patina, its
+# name lookups and TLS connections logged for 25 seconds to four minutes, new and without
+# an account. Where an entry was not recorded, its `why` says so (docs/privacy.md). Lint
+# checks that every flatpak, upstream recipe and service patina has is in a `with`.
+connections:
+  # By itself
+  - name: Time
+    hosts: ["*.debian.pool.ntp.org"]
+    operator: volunteers of the NTP pool
+    country: usually your own
+    when: idle
+    why: sets the clock (systemd-timesyncd, Debian's default; from its configuration)
+    off: sudo timedatectl set-ntp false
+    with: ["package:systemd-timesyncd"]
+  - name: Updates for Debian's packages
+    hosts: [deb.debian.org, security.debian.org]
+    operator: Debian, through the content network Fastly
+    country: Fastly is a US company
+    when: idle
+    why: >-
+      Discover's notifier looks for updates by itself (from its files, not recorded);
+      patina update and apt fetch them
+    off: >-
+      System Settings › Autostart, turn off Discover's notifier; then only an update you
+      start asks
+    with: ["package:plasma-discover"]
+  - name: Updates for apps from Flathub
+    hosts: [dl.flathub.org]
+    operator: the Flathub project, through the content network Fastly
+    country: Flathub's pages name none; Fastly is a US company
+    when: idle
+    why: Discover's notifier looks for updates of your Flatpak apps shortly after login
+    off: System Settings › Autostart, turn off Discover's notifier
+    with: ["package:plasma-discover-backend-flatpak"]
+  - name: Updates for your PC's firmware
+    hosts: [cdn.fwupd.org]
+    operator: the Linux Vendor Firmware Service (LVFS)
+    country: its pages name none; its data is stored in the US, at Amazon
+    when: idle
+    why: >-
+      a timer fetches the list of firmware updates (from its configuration); reports of an
+      update are not sent by themselves
+    off: sudo systemctl disable --now fwupd-refresh.timer
+    with: ["package:fwupd"]
+  - name: Updates for Euro-Office
+    hosts: [download.nextcloud.com]
+    operator: Nextcloud GmbH
+    country: Germany
+    when: idle
+    why: its packages come from Nextcloud's own archive, asked together with Debian's
+    off: System Settings › Autostart, turn off Discover's notifier
+    with: ["upstream:euro-office"]
+  - name: Updates for Claude Desktop
+    hosts: [downloads.claude.ai]
+    operator: Anthropic
+    country: US
+    when: idle
+    why: its packages come from Anthropic's own archive, asked together with Debian's
+    off: sudo apt remove claude-desktop, and its file in /etc/apt/sources.list.d
+    with: ["upstream:claude-desktop"]
+  # While an app is open
+  - name: Firefox ESR, to Mozilla
+    hosts:
+      - firefox.settings.services.mozilla.com
+      - firefox-settings-attachments.cdn.mozilla.net
+      - content-signature-2.cdn.mozilla.net
+      - detectportal.firefox.com
+      - push.services.mozilla.com
+      - location.services.mozilla.com
+      - normandy.cdn.mozilla.net
+      - addons.mozilla.org
+      - services.addons.mozilla.org
+      - aus5.mozilla.org
+    operator: Mozilla
+    country: US
+    when: open
+    why: >-
+      block lists and settings, a check for hotel Wi-Fi logins, web push, the country for
+      the search engine, and add-ons with their updates (KeePassXC-Browser comes from
+      there). It also looks up the names of the start page's tiles (YouTube, Reddit,
+      Wikipedia) before you click one. Telemetry, studies and Pocket are off by patina's
+      policy
+    off: >-
+      only one by one, in about:config; Mozilla's page "How to stop Firefox from making
+      automatic connections" lists them
+    with: ["package:firefox-esr"]
+  - name: Firefox ESR, to Google
+    hosts: [safebrowsing.googleapis.com, update.googleapis.com, dl.google.com, "*.gvt1.com"]
+    operator: Google
+    country: US
+    when: open
+    why: >-
+      lists of dangerous websites, compared on your computer, and the DRM module Widevine,
+      which streaming services want
+    off: >-
+      Widevine: about:config, set media.gmp-widevinecdm.allow-chromium-update and
+      media.eme.enabled to false (the DRM setting alone does not stop it). The lists:
+      Settings › Privacy & Security, but then nothing warns you of a dangerous site
+    with: ["package:firefox-esr"]
+  - name: Thunderbird
+    hosts:
+      - thunderbird-settings.thunderbird.net
+      - services.addons.thunderbird.net
+      - live.thunderbird.net
+    operator: MZLA, a company of the Mozilla Foundation
+    country: US
+    when: open
+    why: >-
+      settings, add-on updates and the start page; your mail goes to your own provider.
+      Telemetry is off by patina's policy
+    off: >-
+      the start page: Settings › General › Thunderbird Start Page; the others only one by
+      one, in the Config Editor
+    with: ["package:thunderbird"]
+  - name: Element, spelling dictionaries
+    hosts: ["*.gvt1.com"]
+    operator: Google
+    country: US
+    when: open
+    why: fetches the spell checker's dictionary once, at the first start
+    off: >-
+      the first start cannot be kept from it; later, turn the spell check off in Element's
+      settings
+    with: ["flatpak:im.riot.Riot"]
+  - name: Element, your messages
+    hosts: [matrix-client.matrix.org, vector.im, scalar.vector.im]
+    operator: the Matrix.org Foundation and Element Creations Ltd
+    country: UK
+    when: ask
+    why: >-
+      the server Element suggests when you sign in, and its add-ons (from its
+      configuration); with a server of your own or your workplace's, your messages go there
+    off: pick another server on Element's sign-in page
+    with: ["flatpak:im.riot.Riot"]
+  - name: Discover
+    hosts:
+      - dl.flathub.org
+      - cdn.fwupd.org
+      - odrs.gnome.org
+      - autoconfig.kde.org
+      - cdn.kde.org
+      - api.kde-look.org
+    operator: Flathub, LVFS, the GNOME project (ratings), KDE and the KDE Store of Hive01 GmbH
+    country: Germany for KDE and its store; the others' pages name none
+    when: open
+    why: the apps' catalogue, their ratings, add-ons for Plasma, and firmware updates
+    off: "Discover › Settings, turn off a source; or install apps in the terminal"
+    with: ["package:plasma-discover"]
+  - name: Nextcloud client
+    hosts: [your own Nextcloud]
+    operator: whoever runs your Nextcloud
+    country: ask them
+    when: open
+    why: syncs the folders you picked; without an account it contacted nobody
+    off: remove the account in the client's settings
+    with: ["package:nextcloud-desktop"]
+  - name: KDE Connect
+    hosts: [your local network]
+    operator: you
+    country: your home
+    when: open
+    why: >-
+      looks for your phone in the same network, without a server; off until you pick the
+      welcome's phone step
+    off: unpair the phone in KDE Connect's settings, then turn it off in System Settings › Autostart
+    with: ["package:kdeconnect"]
+  - name: Euro-Office
+    hosts: [templates.eurooffice.example]
+    operator: nobody
+    country: none
+    when: open
+    why: >-
+      asks for templates at a placeholder address that does not exist, so it reaches
+      nobody; only your DNS server sees the name
+    off: nothing to turn off
+    with: ["upstream:euro-office"]
+  - name: opencode, the AI agent
+    hosts: [models.opencode.ai, registry.npmjs.org]
+    operator: Anomaly Innovations, Inc. (the list of models) and npm, of GitHub
+    country: US
+    when: open
+    why: >-
+      fetches its list of models and, once, the package for your provider; also with a
+      model on this computer. What you ask is not in it
+    off: patina ai off
+    with: ["upstream:opencode"]
+  - name: Hermes Agent
+    hosts: [github.com, pypi.org, nodejs.org]
+    operator: GitHub, the Python Software Foundation and the OpenJS Foundation
+    country: US
+    when: ask
+    why: its install and hermes update (from its installer; Hermes itself was not recorded)
+    off: patina ai off
+    with: ["upstream:hermes"]
+  - name: Claude Code
+    hosts: [api.anthropic.com, platform.claude.com, raw.githubusercontent.com]
+    operator: Anthropic and GitHub
+    country: US
+    when: open
+    why: >-
+      at the start, before you sign in; then what you ask and what it reads, and usage
+      data and error reports
+    off: "usage data and reports: set CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1"
+    with: ["upstream:claude-code"]
+  - name: Codex CLI
+    hosts: [api.github.com, github.com, raw.githubusercontent.com]
+    operator: GitHub; OpenAI once you sign in
+    country: US
+    when: open
+    why: at the start, before you sign in; then what you ask and what it reads goes to OpenAI
+    off: npm uninstall -g @openai/codex
+    with: ["upstream:codex"]
+  - name: Claude Desktop
+    hosts: [claude.ai, api.anthropic.com]
+    operator: Anthropic
+    country: US
+    when: open
+    why: what you ask and the files you add (from its files, not recorded)
+    off: sudo apt remove claude-desktop
+    with: ["upstream:claude-desktop"]
+  - name: ArtCraft Launcher
+    hosts: [github.com]
+    operator: GitHub
+    country: US
+    when: open
+    why: updates itself and fetches the apps you pick (from its release, not recorded)
+    off: do not open it
+    with: ["upstream:artcraft-launcher"]
+  - name: Zed
+    hosts: [api.zed.dev, zed-extensions.nyc3.digitaloceanspaces.com, cdn.agentclientprotocol.com]
+    operator: Zed Industries, Inc.
+    country: US
+    when: open
+    why: >-
+      looks for updates, extensions and agents; patina turns its usage data, crash reports
+      and AI off
+    off: flatpak uninstall dev.zed.Zed
+    with: ["flatpak:dev.zed.Zed"]
+  - name: Telegram
+    hosts: ["149.154.167.51 and others, fixed addresses without a name"]
+    operator: Telegram Messenger Inc.
+    country: its parent is in the British Virgin Islands, its team in Dubai
+    when: open
+    why: from the start on, before you sign in; then your messages
+    off: flatpak uninstall org.telegram.desktop
+    with: ["flatpak:org.telegram.desktop"]
+  - name: Signal
+    hosts: [chat.signal.org, storage.signal.org, cdn.signal.org]
+    operator: Signal Messenger, LLC
+    country: US
+    when: open
+    why: your messages, encrypted end to end (from its files, not recorded)
+    off: flatpak uninstall org.signal.Signal
+    with: ["flatpak:org.signal.Signal"]
+  - name: Vesktop, for Discord
+    hosts: [discord.com, github.com, "*.gvt1.com"]
+    operator: Discord, GitHub and Google (the spell checker's dictionary)
+    country: US
+    when: open
+    why: >-
+      the dictionary at the first start (recorded); Discord and the Vencord add-on, from
+      its files
+    off: flatpak uninstall dev.vencord.Vesktop
+    with: ["flatpak:dev.vencord.Vesktop"]
+  - name: ncspot, for Spotify
+    hosts: [accounts.spotify.com, api.spotify.com, apresolve.spotify.com]
+    operator: Spotify
+    country: Sweden
+    when: open
+    why: your sign-in and the music (from its files; before a sign-in it contacted nobody)
+    off: flatpak uninstall io.github.hrkfdn.ncspot
+    with: ["flatpak:io.github.hrkfdn.ncspot"]
+  - name: LocalSend
+    hosts: [your local network]
+    operator: you
+    country: your home
+    when: open
+    why: finds the devices near you and sends them files, without a server
+    off: close it
+    with: ["flatpak:org.localsend.localsend_app"]
+  # Only when the user asks
+  - name: patina's own updates
+    hosts: [github.com]
+    operator: GitHub, of Microsoft
+    country: US
+    when: ask
+    why: patina update fetches patina from there; patina never looks for one by itself
+    off: do not run patina update
+  - name: The tools patina fetches
+    hosts: [github.com, release-assets.githubusercontent.com, releases.astral.sh]
+    operator: GitHub and Astral
+    country: US
+    when: ask
+    why: patina install and patina update get yq, uv and kortex there
+    off: do not run them
+    with: ["upstream:yq", "upstream:uv", "upstream:kortex"]
+  - name: The agent tools, install and update
+    hosts: [registry.npmjs.org]
+    operator: npm, of GitHub
+    country: US
+    when: ask
+    why: patina install and patina update get opencode, Claude Code and Codex CLI there
+    off: do not run them
+    with: ["upstream:opencode", "upstream:claude-code", "upstream:codex"]
+  - name: Your AI agent's cloud provider
+    hosts: [the provider you picked]
+    operator: the one "Your setup" names above
+    country: said in its name there
+    when: ask
+    why: >-
+      with a cloud model: your request, and the files and command output the agent reads
+      for it
+    off: patina ai on, and pick a model on this computer; or patina ai off
+    with: ["upstream:opencode", "upstream:hermes"]
+  - name: Ollama
+    hosts: [ollama.com, registry.ollama.ai]
+    operator: Ollama Inc.
+    country: US law governs its terms
+    when: ask
+    why: >-
+      its install and the download of a model (from its own pages, not recorded); a model
+      then runs on this computer
+    off: do not download a model
+    with: ["upstream:ollama"]
+  - name: Linear, as a service of the agent
+    hosts: [mcp.linear.app]
+    operator: Linear
+    country: US
+    when: ask
+    why: what the agent reads and changes there
+    off: patina ai disconnect linear
+    with: ["service:linear"]
+  - name: Notion, as a service of the agent
+    hosts: [mcp.notion.com]
+    operator: Notion Labs, Inc.
+    country: US
+    when: ask
+    why: what the agent reads and changes there
+    off: patina ai disconnect notion
+    with: ["service:notion"]
+  - name: GitHub, as a service of the agent
+    hosts: [api.githubcopilot.com]
+    operator: GitHub, of Microsoft
+    country: US
+    when: ask
+    why: what the agent reads and changes there
+    off: patina ai disconnect github
+    with: ["service:github"]
+  - name: Nextcloud, as a service of the agent
+    hosts: [your own Nextcloud, pypi.org]
+    operator: whoever runs your Nextcloud; the Python Software Foundation
+    country: ask them; US
+    when: ask
+    why: what the agent reads and changes there; its server program comes from PyPI
+    off: patina ai disconnect nextcloud
+    with: ["service:nextcloud"]

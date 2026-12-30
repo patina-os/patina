@@ -30,6 +30,8 @@ commands:
   keys      Show the keyboard shortcuts (Meta+K opens the same in a window)
   doctor    Check the system, the theme, the AI agent and your cloud, passwords and
             git; say what to fix
+  privacy   Show what leaves this machine, to whom and how to turn it off: the AI
+            agent, its services and each server the software here talks to
   credits   Name and thank the people and projects patina is made of
   migrate   Run pending migrations without pulling
   version   Print the patina version
@@ -53,7 +55,7 @@ main() {
   case "$cmd" in
     help | -h | --help) usage ;;
     version | -V | --version) version ;;
-    install | update | theme | ai | welcome | legend | keys | doctor | credits | migrate)
+    install | update | theme | ai | welcome | legend | keys | doctor | privacy | credits | migrate)
       if [[ -x "$PATINA_PATH/bin/patina-$cmd" ]]; then
         exec "$PATINA_PATH/bin/patina-$cmd" "$@"
       fi

@@ -75,6 +75,15 @@ repository, under `~/.config/patina/`, so `git pull` never clobbers them.
   by `patina ai connect` and `patina install` for every server under `mcp`). Hermes
   gets the same through its `pre_tool_call` hook, `patina ai gate`, which reads `reads`
   at each call.
+- `connections.yaml`: the servers the software patina installs talks to, which `patina
+  privacy` shows. Per entry `name`, `hosts`, `operator` and `country` (who runs the
+  server, not who made the software), `when` (`idle`: by itself; `open`: while the app is
+  open; `ask`: only when the user does what `why` says), `why`, `off` (how to turn it
+  off) and `with`, what brings it here: `package:`, `flatpak:`, `upstream:` (a key of
+  `manifest/upstream.yaml`) or `service:` (one of `services.yaml`), one of them enough;
+  without `with` every machine has it. Every flatpak, upstream recipe and service of
+  patina's is in a `with` (lint checks it), so a new one comes with its entry, written
+  from a recording or the software's own files, never from memory.
 - `agent.md`: the AI agent's standing instruction, in the agent's own language: what
   machine it runs on, how a patina desktop is changed (patina's commands, then
   `kwriteconfig6`, apt and Flathub), and that it explains and asks before a change. The

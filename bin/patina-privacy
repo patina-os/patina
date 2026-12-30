@@ -1,0 +1,194 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What leaves this machine: the agent, its services and the cloud set up here, whether the
+# disk is encrypted, the servers the software here talks to (defaults/connections.yaml)
+# and the connections open now. Reads only, sends nothing.
+set -euo pipefail
+
+# shellcheck source=bin/lib.sh
+source "$PATINA_PATH/bin/lib.sh"
+
+usage() {
+  cat << USAGE
+usage: patina privacy [--all]
+
+What leaves this machine, and how to turn it off: the AI agent and its services, your
+cloud, the disk's encryption, the servers the software installed here talks to, and the
+connections your programs have open now. It changes nothing and sends nothing.
+
+  --all   every server of the list, also those of software this machine lacks
+USAGE
+}
+
+all=0
+case "${1:-}" in
+  "") ;;
+  --all) all=1 ;;
+  -h | --help) usage; exit 0 ;;
+  *) usage >&2; exit 1 ;;
+esac
+need_yq
+BACKEND="$(backend_file)"
+
+connections="$PATINA_PATH/defaults/connections.yaml"
+settings="$PATINA_PATH/defaults/settings.yaml"
+opencode_file="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json"
+hermes_file="${HERMES_HOME:-$HOME/.hermes}/config.yaml"
+
+# The headings in the accent of the theme and mode in use on a colour terminal, plain
+# otherwise.
+on="" off=""
+if logo_colour auto; then
+  if d="$(theme_dir "$(current_theme || yq eval '.theme' "$settings")")"; then
+    theme_vars "$d/theme.yaml" "$settings" "$(current_mode)"
+    printf -v on '\033[1;38;2;%sm' "${tpl[ACCENT_RGB]//,/;}"
+    off=$'\033[0m'
+  fi
+fi
+width="$(tput cols 2> /dev/null || echo 80)"
+((width > 40 && width < 100)) || width=100
+
+heading() { printf '\n  %s%s%s\n' "$on" "$1" "$off"; }
+
+# A line with its label in a column, the text wrapped between words beside it.
+row() {
+  local label="$1" first=1 line
+  while IFS= read -r line; do
+    ((first)) || label=""
+    first=0
+    printf '    %-12s %s\n' "$label" "${line%"${line##*[! ]}"}"
+  done < <(fold -s -w $((width - 18)) <<< "$2")
+}
+
+# The agent's services on this machine, one name per line.
+agent_services() {
+  {
+    [[ ! -f "$opencode_file" ]] || yq eval -p json -r '.mcp // {} | keys | .[]' "$opencode_file" 2> /dev/null || true
+    [[ ! -f "$hermes_file" ]] || yq eval '.mcp_servers // {} | keys | .[]' "$hermes_file" 2> /dev/null || true
+  } | sort -u
+}
+
+# Is the root file system on an encrypted device? yes, no, or nothing where the kernel
+# names no block device for it (a container).
+disk_encrypted() {
+  local source types
+  source="$(findmnt -nvo SOURCE / 2> /dev/null || true)"
+  [[ -b "$source" ]] || return 0
+  types="$(lsblk -nso TYPE "$source" 2> /dev/null || true)"
+  [[ -n "$types" ]] || return 0
+  if grep -qx crypt <<< "$types"; then echo yes; else echo no; fi
+}
+
+setup() {
+  local ai agent provider model names host name where
+  heading "Your setup"
+  ai="$(current_ai)"
+  agent="$(current_agent)"
+  case "$ai" in
+    none) row "AI agent" "off: nothing is sent to a model" ;;
+    local)
+      model="$(cat "$PATINA_STATE/ai-model" 2> /dev/null || true)"
+      row "AI agent" "$agent with a model on this computer${model:+ ($model)}: what you ask stays here"
+      ;;
+    cloud)
+      provider="$(cloud_provider "$agent")"
+      if [[ "$(provider_login "$provider")" == endpoint ]]; then
+        where="$(provider_name "$provider")"
+      else
+        where="$(P="$provider" yq eval '.ai.cloud.providers[] | select(.id == strenv(P)) | .name' "$settings")"
+      fi
+      row "AI agent" "$agent with a cloud model: what you ask, and what the agent reads for it, goes to $where"
+      ;;
+  esac
+  names="$(agent_services | paste -sd ' ')"
+  [[ -z "$names" ]] || row "Services" "the agent can use ${names// /, } (patina ai disconnect <name> takes one away)"
+  host="$(nextcloud_values url | head -n 1)"
+  [[ -z "$host" ]] || row "Your cloud" "Nextcloud at ${host#*://}: the folders you picked sync there"
+  case "$(disk_encrypted)" in
+    yes) row "Disk" "encrypted" ;;
+    no) row "Disk" "not encrypted: who holds the disk can read your files. It is chosen in the installer, on its disk page" ;;
+    *) row "Disk" "cannot tell from here (a container?)" ;;
+  esac
+}
+
+# Does an entry's `with` hold here? One of what it names is enough: with_here <kind>:<name>...
+with_here() {
+  local item name
+  for item in "$@"; do
+    name="${item#*:}"
+    case "${item%%:*}" in
+      package) package_installed "$name" && return ;;
+      flatpak) flatpak_installed "$name" && return ;;
+      upstream) upstream_installed "$name" && return ;;
+      service) grep -qxF "$name" <<< "$services" && return ;;
+      *) die "defaults/connections.yaml: unknown 'with' entry '$item'" ;;
+    esac
+  done
+  return 1
+}
+
+# The entries of one `when`, those of this machine or, with --all, every one. The fields
+# are split at the unit separator, so an empty one stays in its place.
+servers() {
+  local when="$1" name hosts who why stop with any=0
+  local -a items
+  while IFS=$'\x1f' read -r name hosts who why stop with; do
+    if ((!all)) && [[ -n "$with" ]]; then
+      read -ra items <<< "$with"
+      with_here "${items[@]}" || continue
+    fi
+    any=1
+    printf '\n    %s\n' "$name"
+    row "  to" "$hosts"
+    row "  run by" "$who"
+    row "  why" "$why"
+    row "  turn off" "$stop"
+  done < <(WHEN="$when" US=$'\x1f' yq eval '.connections[] | select(.when == strenv(WHEN)) |
+    [.name, (.hosts | join(", ")), .operator + " (" + .country + ")", .why, .off,
+     (.with // [] | join(" "))] | join(strenv(US))' "$connections")
+  ((any)) || printf '\n    none\n'
+}
+
+# The connections open now to another machine, by program. ss names only the programs of
+# the user who asks; the others are counted. No address is looked up: that would send
+# one more request for each.
+open_now() {
+  local out others
+  heading "Open right now"
+  if ! command -v ss > /dev/null; then
+    printf '    cannot tell: ss (the package iproute2) is missing\n'
+    return
+  fi
+  out="$(ss -Htunp state established 2> /dev/null | awk '
+    # Without -a the columns are Netid Recv-Q Send-Q Local Peer Process.
+    $5 !~ /^(127\.|\[::1\]|\[::ffff:127\.)/ {
+      name = "?"
+      if (match($0, /users:\(\("[^"]+"/)) name = substr($0, RSTART + 9, RLENGTH - 10)
+      count[name]++
+    }
+    END { for (n in count) print count[n] "\t" n }' | sort -t $'\t' -k 2)"
+  others="$(awk -F '\t' '$2 == "?" { print $1 }' <<< "$out")"
+  out="$(awk -F '\t' '$2 != "?" && NF' <<< "$out")"
+  if [[ -z "$out$others" ]]; then
+    printf '    no connection to another machine\n'
+    return
+  fi
+  [[ -z "$out" ]] || while IFS=$'\t' read -r count name; do
+    row "$count" "$name"
+  done <<< "$out"
+  [[ -z "$others" ]] || row "$others" "of the system or another user (sudo ss -tunp names them)"
+}
+
+services="$(agent_services)"
+echo
+echo "  patina itself has no account and no telemetry. What still leaves this machine:"
+setup
+heading "By itself, without you doing anything"
+servers idle
+heading "While an app is open"
+servers open
+heading "Only when you ask for it"
+servers ask
+open_now
+echo
+row "The list" "is data: $connections. An app you added yourself is not in it, nor are the websites you open."

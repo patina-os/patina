@@ -298,8 +298,13 @@ kernel, as the other waiting rows do.
 - [ ] the manual install check from Phase 3 on the released images
 - [ ] `patina update` from 0.1.0 to the next tag works, including at least one
   migration under `migrations/`
-- [ ] `docs/hardware.md`: at least one row at `works-with-caveats` or better per
-  architecture
+- [ ] `docs/hardware.md`: at least one x86_64 row at `works-with-caveats` or better.
+  0.1.0 is for PCs first (December 2026, a decision of the maintainer's, in place of a
+  row per architecture, which waits for hardware): the arm64 image goes out with it as a
+  preview, which the README and the release's notes are to say. Its runs stay in Phase 4
+- [x] `patina privacy`: what leaves the machine, who runs that server, where, why, and
+  how to turn it off, from one list (`defaults/connections.yaml`); lint checks that
+  every Flathub app, upstream tool and service of patina's is in it
 - [ ] README: the status lines and the install table say what works, and the
   screenshots are from the released images
 - Done when: a user who reads only the README gets from the release page to a finished
@@ -343,6 +348,12 @@ default. The contract is in `desktops/hyprland/README.md`.
 
 ## Later, unscheduled
 
+- privacy after 0.1, in this order (December 2026): kortex says with each request whether
+  it stays on the computer or which provider it goes to; the welcome shows `patina
+  privacy`; a project folder marked local only, if opencode can enforce it (to test); a
+  CI run that records what an idle desktop connects to and fails on a server the list
+  lacks; a mirror of the repositories in the EU beside GitHub; the overview as a report
+  for a workplace's data protection officer
 - zypper (openSUSE), dnf (Fedora) and pacman (Arch) backends: kept as untested data under
   `manifest/backends/`, with the name maps for today's bundles. A smoke container and a
   README row with a status come only after Phase 5, one base at a time

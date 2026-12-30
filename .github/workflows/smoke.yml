@@ -126,6 +126,35 @@ jobs:
         run: |
           bin/patina doctor
           bin/patina migrate --list
+      - name: patina privacy shows this machine's servers, and all of them when asked
+        run: |
+          out="$(bin/patina privacy)"
+          grep -q 'cdn.fwupd.org' <<< "$(bin/patina privacy --all)"
+          grep -q 'deb.debian.org' <<< "$out"
+          grep -q 'Open right now' <<< "$out"
+          # An app this machine lacks is only in the whole list.
+          if grep -q 'Spotify' <<< "$out"; then exit 1; fi
+          grep -q 'Spotify' <<< "$(bin/patina privacy --all)"
+          if bin/patina privacy --nonsense; then exit 1; fi
+      - name: KDE Connect stays off until the welcome's phone step was picked
+        # Hidden at login and started by nothing over D-Bus, which Plasma's panel tries.
+        # The container has no Plasma, so an empty entry stands in for Debian's.
+        run: |
+          data="$HOME/.local/share"
+          theme="$(bin/patina theme current)"
+          mkdir -p /etc/xdg/autostart
+          touch /etc/xdg/autostart/org.kde.kdeconnect.daemon.desktop
+          bin/patina theme set "$theme"
+          entry="$HOME/.config/autostart/org.kde.kdeconnect.daemon.desktop"
+          service="$data/dbus-1/services/org.kde.kdeconnect.service"
+          grep -qx 'Hidden=true' "$entry"
+          grep -qx 'Exec=/bin/false' "$service"
+          mkdir -p "$HOME/.local/state/patina"
+          touch "$HOME/.local/state/patina/phone-step"
+          bin/patina theme set "$theme"
+          [[ ! -e "$entry" && ! -e "$service" ]]
+          rm "$HOME/.local/state/patina/phone-step" \
+            /etc/xdg/autostart/org.kde.kdeconnect.daemon.desktop
       - name: A kortex removed since is reported and installed again
         # kortex's own uninstall.sh removes its files and leaves patina's record of the
         # ref: the recipe's data_files tell doctor and the next install.

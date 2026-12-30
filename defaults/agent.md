@@ -80,6 +80,7 @@ Use the system's own tools, in this order:
 
 1. patina's commands for what patina owns: `patina theme set <name>`, `patina theme
    mode dark|light`, `patina theme list`, `patina keys`, `patina doctor`, `patina
+   privacy` (what leaves this machine, to whom, and how to turn it off), `patina
    update`, and its app bundles: `patina install --list` shows them, `patina install
    --bundles <name>` adds one (artcraft brings the ArtCraft Launcher, which installs
    PhotoCraft, WordCraft and the other ArtCraft apps). Never edit files under
